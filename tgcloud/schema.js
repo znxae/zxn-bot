@@ -1,9 +1,12 @@
 import { table, integer, text, boolean, index } from 'sdk/db';
 
-// Pengaturan per pengguna. tz_offset = selisih dari UTC dalam menit (WITA = 480).
+// Pengaturan per pengguna.
+// tz_name = zona waktu IANA (mis. Asia/Makassar), dipilih lewat negara di Mini App.
+// tz_offset = selisih dari UTC dalam menit, cadangan bila zona tidak bisa dihitung.
 export const userSettings = table('user_settings', {
   userId: integer('user_id').primaryKey(),
   tzOffset: integer('tz_offset').notNull().default(480),
+  tzName: text('tz_name'),
 });
 
 // Pengingat harian. Dikirim ke chat pribadi pengguna (chat id = user id).

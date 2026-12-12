@@ -4,20 +4,20 @@ import { db, EndpointError } from 'sdk';
 import { eq } from 'sdk/db';
 import { dailyReminders } from '../schema.js';
 import {
-  requireUser, validateReminder, getTz, setTz, nextRunAt, stateFor, findOwned,
-  DEFAULT_TZ, MAX_REMINDERS,
+  requireUser, validateReminder, getSettings, saveSettings, nextRunAt, stateFor, findOwned,
+  DEFAULT_SETTINGS, MAX_REMINDERS,
 } from '../lib/daily.js';
 
 export default async function (input, ctx) {
   const userId = requireUser(ctx);
   const data = validateReminder(input);
 
-  let tz = await getTz(userId);
-  if (tz === null) {
-    tz = DEFAULT_TZ;
-    await setTz(userId, tz);
+  let settings = await getSettings(userId);
+  if (!settings) {
+    settings = DEFAULT_SETTINGS;
+    await saveSettings(userId, settings);
   }
-  const nextRun = nextRunAt(data.hour, data.minute, tz);
+  const nextRun = nextRunAt(data.hour, data.minute, settings);
 
   if (input.id != null) {
     await findOwned(userId, input.id);

@@ -3,43 +3,139 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Pengingat harian</title>
+  <title>Menu</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main id="app">
-    <header>
-      <h1>Pengingat harian</h1>
-      <p class="hint">Bot akan mengirim pesan setiap hari pada jam yang Anda pilih.</p>
+  <div id="loading" class="loading">
+    <div class="spinner"></div>
+  </div>
+
+  <!-- Beranda -->
+  <section class="view" id="view-home" hidden>
+    <header class="hero">
+      <div class="avatar" id="avatar"></div>
+      <div>
+        <p class="hero-hi" id="hello">Halo!</p>
+        <p class="hero-sub" id="clock"></p>
+      </div>
     </header>
 
-    <section class="card">
-      <label for="tz">Zona waktu</label>
-      <select id="tz"></select>
-    </section>
-
-    <section id="form" class="card" hidden>
-      <h2 id="form-title">Pengingat baru</h2>
-      <label for="time">Jam</label>
-      <input id="time" type="time" value="07:00" required>
-      <label for="text">Isi pengingat</label>
-      <textarea id="text" rows="3" maxlength="500" placeholder="Contoh: Minum obat"></textarea>
-      <div class="row">
-        <button id="save" class="primary">Simpan</button>
-        <button id="cancel" class="secondary">Batal</button>
+    <div class="next card" id="next-card">
+      <div class="next-icon">⏰</div>
+      <div class="next-body">
+        <p class="label">Pengingat berikutnya</p>
+        <p class="next-text" id="next-text"></p>
       </div>
-    </section>
+    </div>
 
-    <section>
-      <div id="list"></div>
-      <p id="empty" class="hint center" hidden>Belum ada pengingat. Tambahkan yang pertama.</p>
-      <button id="add" class="primary wide">+ Tambah pengingat</button>
-      <p id="limit" class="hint center" hidden></p>
-    </section>
+    <p class="section-title">Menu</p>
+    <div class="grid">
+      <button class="tile" data-go="reminders">
+        <span class="tile-icon c-orange">⏰</span>
+        <span class="tile-title">Pengingat harian</span>
+        <span class="tile-sub" id="tile-reminders"></span>
+      </button>
+      <button class="tile" data-go="settings">
+        <span class="tile-icon c-blue">🌍</span>
+        <span class="tile-title">Negara &amp; zona waktu</span>
+        <span class="tile-sub" id="tile-settings"></span>
+      </button>
+      <button class="tile" data-go="help">
+        <span class="tile-icon c-green">💬</span>
+        <span class="tile-title">Bantuan</span>
+        <span class="tile-sub">Cara pakai bot</span>
+      </button>
+      <div class="tile soon">
+        <span class="tile-icon c-gray">✨</span>
+        <span class="tile-title">Fitur lain</span>
+        <span class="tile-sub">Segera hadir</span>
+      </div>
+    </div>
+  </section>
 
-    <p id="status" class="hint center">Memuat…</p>
-  </main>
+  <!-- Pengingat harian -->
+  <section class="view" id="view-reminders" hidden>
+    <header class="page-head">
+      <button class="back" data-back>‹</button>
+      <div>
+        <h1>Pengingat harian</h1>
+        <p class="page-sub" id="reminders-sub"></p>
+      </div>
+    </header>
+    <div id="list" class="list"></div>
+    <div id="empty" class="empty" hidden>
+      <div class="empty-icon">🔔</div>
+      <p class="empty-title">Belum ada pengingat</p>
+      <p class="empty-sub">Bot akan mengirim pesan setiap hari pada jam yang Anda pilih.</p>
+    </div>
+    <p id="limit" class="hint center" hidden></p>
+    <div class="bottom-bar">
+      <button id="add" class="btn primary">＋ Tambah pengingat</button>
+    </div>
+  </section>
+
+  <!-- Negara & zona waktu -->
+  <section class="view" id="view-settings" hidden>
+    <header class="page-head">
+      <button class="back" data-back>‹</button>
+      <div>
+        <h1 id="settings-title">Pilih negara</h1>
+        <p class="page-sub" id="settings-sub"></p>
+      </div>
+    </header>
+    <div id="country-pane">
+      <button id="detected" class="card detected" hidden></button>
+      <div class="search">
+        <span>🔍</span>
+        <input id="search" type="search" placeholder="Cari negara" autocomplete="off">
+      </div>
+      <div id="countries" class="group"></div>
+    </div>
+    <div id="zone-pane" hidden>
+      <p class="hint" id="zone-hint">Negara ini punya lebih dari satu zona waktu. Pilih yang sesuai dengan daerah Anda.</p>
+      <div id="zones" class="group"></div>
+    </div>
+  </section>
+
+  <!-- Bantuan -->
+  <section class="view" id="view-help" hidden>
+    <header class="page-head">
+      <button class="back" data-back>‹</button>
+      <div><h1>Bantuan</h1><p class="page-sub">Perintah yang bisa dipakai di chat bot</p></div>
+    </header>
+    <div class="group">
+      <div class="row-item"><code>/menu</code><span>Buka menu ini</span></div>
+      <div class="row-item"><code>/harian</code><span>Langsung ke pengingat harian</span></div>
+      <div class="row-item"><code>/ingatkan 10m minum air</code><span>Pengingat sekali, paling lama 24 jam</span></div>
+      <div class="row-item"><code>/help</code><span>Daftar perintah</span></div>
+    </div>
+    <p class="hint">Satuan untuk /ingatkan: d (detik), m (menit), j (jam). Contoh: /ingatkan 1j30m rapat.</p>
+  </section>
+
+  <!-- Lembar tambah/ubah pengingat -->
+  <div id="sheet" class="sheet-wrap" hidden>
+    <div class="sheet-backdrop" data-close></div>
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <h2 id="sheet-title">Pengingat baru</h2>
+      <label class="time-field">
+        <input id="time" type="time" value="07:00">
+      </label>
+      <div class="chips" id="chips"></div>
+      <label class="field-label" for="text">Isi pengingat</label>
+      <textarea id="text" rows="3" maxlength="500" placeholder="Contoh: Minum obat"></textarea>
+      <div class="sheet-actions">
+        <button id="delete" class="btn danger-ghost" hidden>Hapus</button>
+        <button id="save" class="btn primary">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="zones.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -11,6 +11,7 @@ import {
   NON_TEXT_REPLY,
   UNKNOWN_COMMAND_REPLY,
   DAILY_TEXT,
+  MENU_TEXT,
   DAILY_PRIVATE_ONLY,
   DAILY_NOT_READY,
 } from '../lib/replies.js';
@@ -37,9 +38,10 @@ export default async function (message, ctx) {
     return;
   }
 
-  if (command === 'harian') {
-    const keyboard = await miniAppKeyboard(message.chat);
-    let reply = DAILY_TEXT;
+  if (command === 'menu' || command === 'harian') {
+    const daily = command === 'harian';
+    const keyboard = await miniAppKeyboard(message.chat, daily ? 'reminders' : '');
+    let reply = daily ? DAILY_TEXT : MENU_TEXT;
     if (message.chat.type !== 'private') reply = DAILY_PRIVATE_ONLY;
     else if (!keyboard.reply_markup) reply = DAILY_NOT_READY;
     await api.sendMessage({ chat_id: chatId, text: reply, ...keyboard });
@@ -101,14 +103,15 @@ async function handleReminder(message) {
 }
 
 // Tombol untuk membuka Mini App. Hanya di chat pribadi, dan hanya bila alamatnya
-// sudah disimpan oleh tasks/setupMiniApp saat deploy.
-async function miniAppKeyboard(chat) {
+// sudah disimpan oleh tasks/setupMiniApp saat deploy. `page` membuka halaman tertentu.
+async function miniAppKeyboard(chat, page = '') {
   if (chat.type !== 'private') return {};
   const url = await kv.get('miniAppUrl');
   if (!url) return {};
+  const text = page === 'reminders' ? '⏰ Atur pengingat harian' : '📱 Buka menu';
   return {
     reply_markup: {
-      inline_keyboard: [[{ text: '🗓 Atur pengingat harian', web_app: { url } }]],
+      inline_keyboard: [[{ text, web_app: { url: page ? `${url}#${page}` : url } }]],
     },
   };
 }

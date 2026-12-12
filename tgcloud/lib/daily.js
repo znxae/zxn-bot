@@ -3,45 +3,57 @@
 import { db, EndpointError } from 'sdk';
 import { eq, and, asc } from 'sdk/db';
 import { userSettings, dailyReminders } from '../schema.js';
+import { ZONES } from './zones.js';
 
-export const DEFAULT_TZ = 480; // WITA (UTC+8)
+export const DEFAULT_SETTINGS = { tzName: 'Asia/Makassar', tzOffset: 480 }; // WITA
 export const MAX_REMINDERS = 10;
 export const MAX_TEXT = 500;
 const DAY = 86400;
-
-// Zona waktu yang bisa dipilih, dalam menit dari UTC.
-export const TIMEZONES = [
-  { offset: 420, label: 'WIB (UTC+7)' },
-  { offset: 480, label: 'WITA (UTC+8)' },
-  { offset: 540, label: 'WIT (UTC+9)' },
-  ...[-720, -660, -600, -540, -480, -420, -360, -300, -240, -210, -180, -120, -60, 0,
-    60, 120, 180, 210, 240, 270, 300, 330, 345, 360, 390, 600, 630, 660, 720, 780, 840]
-    .map((offset) => ({ offset, label: `UTC${formatOffset(offset)}` })),
-];
-
-function formatOffset(offset) {
-  const sign = offset < 0 ? '-' : '+';
-  const abs = Math.abs(offset);
-  const h = Math.floor(abs / 60);
-  const m = abs % 60;
-  return `${sign}${h}${m ? ':' + String(m).padStart(2, '0') : ''}`;
-}
+const ALL_ZONES = new Set(Object.values(ZONES).flat());
 
 export function nowSec() {
   return Math.floor(Date.now() / 1000);
 }
 
-// Waktu kirim berikutnya (detik unix) untuk jam:menit lokal pada zona tzOffset.
-export function nextRunAt(hour, minute, tzOffset, now = nowSec()) {
-  const shift = tzOffset * 60;
-  const localNow = now + shift;
-  let local = Math.floor(localNow / DAY) * DAY + hour * 3600 + minute * 60;
-  if (local <= localNow) local += DAY;
-  return local - shift;
+export function isValidZone(name) {
+  return typeof name === 'string' && ALL_ZONES.has(name);
 }
 
-export function isValidTz(offset) {
-  return TIMEZONES.some((tz) => tz.offset === offset);
+// Selisih zona dari UTC (menit) pada saat `sec`, memperhitungkan musim panas.
+// null bila runtime tidak bisa menghitungnya.
+export function zoneOffset(zone, sec) {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: zone, hourCycle: 'h23',
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit',
+    }).formatToParts(new Date(sec * 1000));
+    const get = (type) => Number(parts.find((p) => p.type === type).value);
+    const asUtc = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour') % 24, get('minute'), get('second')) / 1000;
+    const offset = Math.round((asUtc - sec) / 60);
+    return Number.isFinite(offset) ? offset : null;
+  } catch {
+    return null;
+  }
+}
+
+function offsetFor(settings, sec) {
+  return (settings.tzName && zoneOffset(settings.tzName, sec)) ?? settings.tzOffset;
+}
+
+// Waktu kirim berikutnya (detik unix) untuk jam:menit lokal pengguna, setelah `now`.
+export function nextRunAt(hour, minute, settings, now = nowSec()) {
+  const off = offsetFor(settings, now);
+  const localNow = now + off * 60;
+  let local = Math.floor(localNow / DAY) * DAY + hour * 3600 + minute * 60;
+  if (local <= localNow) local += DAY;
+  for (let i = 0; i < 3; i++) {
+    let utc = local - offsetFor(settings, local - off * 60) * 60;
+    utc = local - offsetFor(settings, utc) * 60;
+    if (utc > now) return utc;
+    local += DAY;
+  }
+  return local - off * 60 + DAY;
 }
 
 function intInRange(value, min, max) {
@@ -60,33 +72,45 @@ export function validateReminder(input) {
   return { text, hour: input.hour, minute: input.minute, enabled: input.enabled !== false };
 }
 
+// Zona waktu dari Mini App: { tzName, tzOffset } — tzOffset dari perangkat, dipakai
+// hanya bila server tidak bisa menghitung zona itu sendiri.
+export function validateZone(input) {
+  if (!isValidZone(input.tzName)) {
+    throw new EndpointError('Zona waktu tidak dikenal.', { code: 'BAD_TZ' });
+  }
+  const tzOffset = zoneOffset(input.tzName, nowSec())
+    ?? (intInRange(input.tzOffset, -720, 840) ? input.tzOffset : null);
+  if (tzOffset === null) throw new EndpointError('Zona waktu tidak dikenal.', { code: 'BAD_TZ' });
+  return { tzName: input.tzName, tzOffset };
+}
+
 export function requireUser(ctx) {
   const id = ctx?.initData?.user?.id;
   if (!Number.isInteger(id)) throw new EndpointError('Pengguna tidak dikenali.', { code: 'NO_USER' });
   return id;
 }
 
-export async function getTz(userId) {
+export async function getSettings(userId) {
   const row = await db.select().from(userSettings).where(eq(userSettings.userId, userId)).get();
-  return row ? row.tzOffset : null;
+  return row ? { tzName: row.tzName, tzOffset: row.tzOffset } : null;
 }
 
-export async function setTz(userId, tzOffset) {
-  await db.insert(userSettings).values({ userId, tzOffset })
-    .onConflictDoUpdate({ target: userSettings.userId, set: { tzOffset } }).run();
+export async function saveSettings(userId, settings) {
+  await db.insert(userSettings).values({ userId, ...settings })
+    .onConflictDoUpdate({ target: userSettings.userId, set: settings }).run();
 }
 
 // Semua yang ditampilkan Mini App.
 export async function stateFor(userId) {
-  const tzOffset = await getTz(userId);
+  const settings = await getSettings(userId);
   const rows = await db.select().from(dailyReminders)
     .where(eq(dailyReminders.userId, userId))
     .orderBy(asc(dailyReminders.hour), asc(dailyReminders.minute), asc(dailyReminders.id))
     .all();
   return {
-    tzOffset,
-    defaultTz: DEFAULT_TZ,
-    timezones: TIMEZONES,
+    tzName: settings?.tzName ?? null,
+    tzOffset: settings?.tzOffset ?? null,
+    defaultTzName: DEFAULT_SETTINGS.tzName,
     maxReminders: MAX_REMINDERS,
     reminders: rows.map((r) => ({
       id: r.id, text: r.text, hour: r.hour, minute: r.minute, enabled: r.enabled,

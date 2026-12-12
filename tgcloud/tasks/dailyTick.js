@@ -4,10 +4,9 @@
 import { db, api, BotApiError } from 'sdk';
 import { eq, and, lte, asc } from 'sdk/db';
 import { dailyReminders } from '../schema.js';
-import { nowSec } from '../lib/daily.js';
+import { nowSec, nextRunAt, getSettings, DEFAULT_SETTINGS } from '../lib/daily.js';
 
 const BATCH = 50;
-const DAY = 86400;
 // Pengingat yang terlambat lebih dari ini (mis. layanan sempat berhenti) dilewati sampai besok.
 const MAX_LATE = 30 * 60;
 
@@ -19,10 +18,14 @@ export default async function () {
     .limit(BATCH)
     .all();
 
+  const settingsCache = new Map();
   for (const r of due) {
-    // Majukan dulu jadwalnya, supaya pengingat tidak terkirim dua kali.
-    let next = r.nextRun;
-    while (next <= now) next += DAY;
+    if (!settingsCache.has(r.userId)) {
+      settingsCache.set(r.userId, (await getSettings(r.userId)) ?? DEFAULT_SETTINGS);
+    }
+    // Majukan dulu jadwalnya ke hari berikutnya (ikut musim panas bila ada),
+    // supaya pengingat tidak terkirim dua kali.
+    const next = nextRunAt(r.hour, r.minute, settingsCache.get(r.userId), now);
     await db.update(dailyReminders).set({ nextRun: next }).where(eq(dailyReminders.id, r.id)).run();
 
     if (now - r.nextRun > MAX_LATE) continue;

@@ -9,7 +9,7 @@ import getDaily from '../endpoints/getDaily.js';
 import saveDaily from '../endpoints/saveDaily.js';
 import setTimezone from '../endpoints/setTimezone.js';
 import deleteDaily from '../endpoints/deleteDaily.js';
-import { nextRunAt } from '../lib/daily.js';
+import { nextRunAt, zoneOffset, nowSec } from '../lib/daily.js';
 
 const USER = 1;
 const ctx = { initData: { user: { id: USER } } };
@@ -36,10 +36,16 @@ export default async function () {
     s = await saveDaily({ id, text: 'tes 2', hour: 21, minute: 5, enabled: false }, ctx);
     check(s.reminders[0].text === 'tes 2' && s.reminders[0].enabled === false, 'ubah');
 
-    s = await setTimezone({ tzOffset: 420 }, ctx);
-    check(s.tzOffset === 420, 'zona waktu');
+    s = await setTimezone({ tzName: 'Asia/Jakarta', tzOffset: 420 }, ctx);
+    check(s.tzName === 'Asia/Jakarta' && s.tzOffset === 420, 'zona waktu');
     const row = await db.select().from(dailyReminders).where(eq(dailyReminders.id, id)).get();
-    check(Math.abs(row.nextRun - nextRunAt(21, 5, 420)) < 120, 'hitung ulang jadwal');
+    const expected = nextRunAt(21, 5, { tzName: 'Asia/Jakarta', tzOffset: 420 });
+    check(Math.abs(row.nextRun - expected) < 120, 'hitung ulang jadwal');
+    check((expected + 420 * 60) % 86400 === 21 * 3600 + 5 * 60, 'jam lokal Jakarta');
+
+    let badTz = false;
+    try { await setTimezone({ tzName: 'Mars/Olympus', tzOffset: 0 }, ctx); } catch { badTz = true; }
+    check(badTz, 'zona tidak dikenal harus ditolak');
 
     let refused = false;
     try { await saveDaily({ text: '', hour: 7, minute: 0 }, ctx); } catch { refused = true; }
@@ -47,6 +53,7 @@ export default async function () {
 
     s = await deleteDaily({ id }, ctx);
     check(s.reminders.length === 0, 'hapus');
+    console.log('Intl zona waktu:', zoneOffset('America/New_York', nowSec()) === null ? 'tidak ada (pakai cadangan)' : 'ada');
     console.log('selfTest OK');
   } finally {
     await cleanup();

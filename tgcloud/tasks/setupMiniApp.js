@@ -1,6 +1,6 @@
 // tasks/setupMiniApp.js — dijalankan oleh workflow deploy setelah push:
 //   npx tgcloud run tasks/setupMiniApp '{ url: "https://app<id>.tgcloud.ai/" }'
-// Menyimpan alamat Mini App, memasang tombol menu "Pengingat", dan daftar perintah.
+// Menyimpan alamat Mini App, memasang tombol menu "Menu", dan daftar perintah.
 
 import { api, kv } from 'sdk';
 
@@ -11,11 +11,12 @@ export default async function (input) {
   }
   await kv.set('miniAppUrl', url);
   await api.setChatMenuButton({
-    menu_button: { type: 'web_app', text: 'Pengingat', web_app: { url } },
+    menu_button: { type: 'web_app', text: 'Menu', web_app: { url } },
   });
   await api.setMyCommands({
     commands: [
       { command: 'start', description: 'Mulai' },
+      { command: 'menu', description: 'Buka menu' },
       { command: 'harian', description: 'Atur pengingat harian' },
       { command: 'ingatkan', description: 'Pengingat sekali, mis. /ingatkan 10m minum air' },
       { command: 'help', description: 'Bantuan' },
