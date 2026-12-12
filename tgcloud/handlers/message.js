@@ -2,7 +2,7 @@
 // Platform memanggil default export dengan objek Message (update.message).
 // Update lengkap tersedia di `ctx.update`.
 
-import { api } from 'sdk';
+import { api, tasks, TaskError } from 'sdk';
 import {
   parseCommand,
   startText,
@@ -11,6 +11,7 @@ import {
   NON_TEXT_REPLY,
   UNKNOWN_COMMAND_REPLY,
 } from '../lib/replies.js';
+import { commandArgs, parseReminder, formatDuration, reminderErrorText } from '../lib/reminder.js';
 
 export default async function (message, ctx) {
   const chatId = message.chat.id;
@@ -34,6 +35,11 @@ export default async function (message, ctx) {
     return;
   }
 
+  if (command === 'ingatkan') {
+    await handleReminder(message);
+    return;
+  }
+
   if (command !== null) {
     await api.sendMessage({ chat_id: chatId, text: UNKNOWN_COMMAND_REPLY });
     return;
@@ -42,6 +48,38 @@ export default async function (message, ctx) {
   await api.sendMessage({
     chat_id: chatId,
     text: echoText(text),
+    reply_parameters: { message_id: message.message_id },
+  });
+}
+
+async function handleReminder(message) {
+  const chatId = message.chat.id;
+  const parsed = parseReminder(commandArgs(message.text));
+
+  if (parsed.error) {
+    await api.sendMessage({ chat_id: chatId, text: reminderErrorText(parsed.error) });
+    return;
+  }
+
+  try {
+    await tasks.enqueue(
+      'sendReminder',
+      { chatId, text: parsed.text, replyTo: message.message_id },
+      { delay: parsed.seconds },
+    );
+  } catch (e) {
+    if (!(e instanceof TaskError)) throw e;
+    console.error('enqueue gagal', e.type, e.description);
+    await api.sendMessage({
+      chat_id: chatId,
+      text: 'Maaf, pengingat gagal dibuat. Coba lagi sebentar lagi.',
+    });
+    return;
+  }
+
+  await api.sendMessage({
+    chat_id: chatId,
+    text: `Oke, saya ingatkan dalam ${formatDuration(parsed.seconds)}: ${parsed.text}`,
     reply_parameters: { message_id: message.message_id },
   });
 }

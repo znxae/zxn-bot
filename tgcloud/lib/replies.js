@@ -17,7 +17,8 @@ export function startText(from) {
   const name = from?.first_name ? `, ${from.first_name}` : '';
   return (
     `Halo${name}! 👋\n\n` +
-    'Saya bot sederhana. Kirim pesan apa saja dan saya akan mengulanginya.\n' +
+    'Saya bot sederhana. Saya bisa mengingatkan Anda, misalnya: /ingatkan 10m minum air\n' +
+    'Pesan teks lain akan saya ulangi.\n' +
     'Ketik /help untuk melihat daftar perintah.'
   );
 }
@@ -26,7 +27,8 @@ export function helpText() {
   return (
     'Perintah yang tersedia:\n' +
     '/start - Mulai dan sapaan\n' +
-    '/help - Tampilkan bantuan ini\n\n' +
+    '/help - Tampilkan bantuan ini\n' +
+    '/ingatkan <waktu> <pesan> - Buat pengingat, misalnya /ingatkan 1j30m rapat\n\n' +
     'Pesan teks lain akan saya balas dengan teks yang sama.'
   );
 }

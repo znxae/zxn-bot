@@ -7,6 +7,7 @@ Tidak perlu server sendiri: kodenya dijalankan langsung oleh Telegram.
 
 - `/start`: menyapa pengguna.
 - `/help`: menampilkan daftar perintah.
+- `/ingatkan <waktu> <pesan>`: membuat pengingat, misalnya `/ingatkan 10m minum air` atau `/ingatkan 1j30m rapat`. Satuan d (detik), m (menit), j (jam), paling lama 24 jam.
 - Pesan teks lain: dibalas dengan teks yang sama ("Anda menulis: ...").
 - Pesan bukan teks (foto, stiker, dll.): dijawab bahwa bot baru bisa membalas teks.
 
@@ -16,6 +17,8 @@ Tidak perlu server sendiri: kodenya dijalankan langsung oleh Telegram.
 |------|-----|
 | `tgcloud/handlers/message.js` | Menangani setiap pesan masuk. |
 | `tgcloud/lib/replies.js` | Teks balasan dan pengurai perintah. |
+| `tgcloud/lib/reminder.js` | Pengurai waktu untuk `/ingatkan`. |
+| `tgcloud/tasks/sendReminder.js` | Mengirim pesan pengingat saat waktunya tiba. |
 | `tgcloud/schema.js` | Skema database (belum dipakai). |
 | `.github/workflows/deploy.yml` | Deploy otomatis lewat GitHub Actions. |
 | `AGENTS.md`, `docs/tgcloud-sdk.md` | Panduan dan referensi SDK dari Telegram. |
