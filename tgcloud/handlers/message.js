@@ -2,7 +2,7 @@
 // Platform memanggil default export dengan objek Message (update.message).
 // Update lengkap tersedia di `ctx.update`.
 
-import { api, tasks, TaskError } from 'sdk';
+import { api, kv, tasks, TaskError } from 'sdk';
 import {
   parseCommand,
   startText,
@@ -10,6 +10,9 @@ import {
   echoText,
   NON_TEXT_REPLY,
   UNKNOWN_COMMAND_REPLY,
+  DAILY_TEXT,
+  DAILY_PRIVATE_ONLY,
+  DAILY_NOT_READY,
 } from '../lib/replies.js';
 import { commandArgs, parseReminder, formatDuration, reminderErrorText } from '../lib/reminder.js';
 
@@ -26,7 +29,20 @@ export default async function (message, ctx) {
   const command = parseCommand(text);
 
   if (command === 'start') {
-    await api.sendMessage({ chat_id: chatId, text: startText(message.from) });
+    await api.sendMessage({
+      chat_id: chatId,
+      text: startText(message.from),
+      ...(await miniAppKeyboard(message.chat)),
+    });
+    return;
+  }
+
+  if (command === 'harian') {
+    const keyboard = await miniAppKeyboard(message.chat);
+    let reply = DAILY_TEXT;
+    if (message.chat.type !== 'private') reply = DAILY_PRIVATE_ONLY;
+    else if (!keyboard.reply_markup) reply = DAILY_NOT_READY;
+    await api.sendMessage({ chat_id: chatId, text: reply, ...keyboard });
     return;
   }
 
@@ -82,4 +98,17 @@ async function handleReminder(message) {
     text: `Oke, saya ingatkan dalam ${formatDuration(parsed.seconds)}: ${parsed.text}`,
     reply_parameters: { message_id: message.message_id },
   });
+}
+
+// Tombol untuk membuka Mini App. Hanya di chat pribadi, dan hanya bila alamatnya
+// sudah disimpan oleh tasks/setupMiniApp saat deploy.
+async function miniAppKeyboard(chat) {
+  if (chat.type !== 'private') return {};
+  const url = await kv.get('miniAppUrl');
+  if (!url) return {};
+  return {
+    reply_markup: {
+      inline_keyboard: [[{ text: '🗓 Atur pengingat harian', web_app: { url } }]],
+    },
+  };
 }

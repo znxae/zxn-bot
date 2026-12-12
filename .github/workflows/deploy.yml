@@ -37,3 +37,16 @@ jobs:
 
       - name: Deploy
         run: npx tgcloud push
+
+      # Hanya perubahan aman (tabel/kolom/indeks baru). Penghapusan perlu dijalankan manual.
+      - name: Terapkan perubahan database
+        run: npx tgcloud migrate --safe
+
+      - name: Uji singkat
+        run: npx tgcloud run tasks/selfTest
+
+      # Alamat Mini App adalah https://app<id>.tgcloud.ai/, id diambil dari awal token.
+      - name: Pasang tombol menu Mini App
+        run: |
+          APP_ID="${TGCLOUD_TOKEN%%:*}"
+          npx tgcloud run tasks/setupMiniApp "{ url: 'https://${APP_ID}.tgcloud.ai/' }"

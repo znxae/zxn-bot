@@ -3,6 +3,11 @@
 export const NON_TEXT_REPLY = 'Maaf, untuk sekarang saya hanya bisa membalas pesan teks.';
 export const UNKNOWN_COMMAND_REPLY = 'Perintah tidak dikenal. Ketik /help untuk melihat daftar perintah.';
 
+export const DAILY_TEXT =
+  'Atur pengingat harian Anda di sini. Bot akan mengirim pesan setiap hari pada jam yang Anda pilih.';
+export const DAILY_PRIVATE_ONLY = 'Pengingat harian hanya bisa diatur di chat pribadi dengan bot.';
+export const DAILY_NOT_READY = 'Halaman pengingat harian belum siap. Coba lagi sebentar lagi.';
+
 // Batas panjang pesan Telegram.
 const MAX_LENGTH = 4096;
 
@@ -17,8 +22,9 @@ export function startText(from) {
   const name = from?.first_name ? `, ${from.first_name}` : '';
   return (
     `Halo${name}! 👋\n\n` +
-    'Saya bot sederhana. Saya bisa mengingatkan Anda, misalnya: /ingatkan 10m minum air\n' +
-    'Pesan teks lain akan saya ulangi.\n' +
+    'Saya bisa mengingatkan Anda setiap hari pada jam yang Anda pilih. ' +
+    'Ketuk tombol di bawah atau ketik /harian untuk mengaturnya.\n\n' +
+    'Untuk pengingat sekali saja: /ingatkan 10m minum air\n' +
     'Ketik /help untuk melihat daftar perintah.'
   );
 }
@@ -28,6 +34,7 @@ export function helpText() {
     'Perintah yang tersedia:\n' +
     '/start - Mulai dan sapaan\n' +
     '/help - Tampilkan bantuan ini\n' +
+    '/harian - Atur pengingat harian lewat Mini App\n' +
     '/ingatkan <waktu> <pesan> - Buat pengingat, misalnya /ingatkan 1j30m rapat\n\n' +
     'Pesan teks lain akan saya balas dengan teks yang sama.'
   );

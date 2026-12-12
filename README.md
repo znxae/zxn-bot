@@ -8,6 +8,7 @@ Tidak perlu server sendiri: kodenya dijalankan langsung oleh Telegram.
 - `/start`: menyapa pengguna.
 - `/help`: menampilkan daftar perintah.
 - `/ingatkan <waktu> <pesan>`: membuat pengingat, misalnya `/ingatkan 10m minum air` atau `/ingatkan 1j30m rapat`. Satuan d (detik), m (menit), j (jam), paling lama 24 jam.
+- `/harian` atau tombol menu **Pengingat**: membuka Mini App untuk mengatur pengingat harian (jam, isi, zona waktu, aktif/nonaktif). Bot mengirim pesan setiap hari pada jam itu.
 - Pesan teks lain: dibalas dengan teks yang sama ("Anda menulis: ...").
 - Pesan bukan teks (foto, stiker, dll.): dijawab bahwa bot baru bisa membalas teks.
 
@@ -19,7 +20,13 @@ Tidak perlu server sendiri: kodenya dijalankan langsung oleh Telegram.
 | `tgcloud/lib/replies.js` | Teks balasan dan pengurai perintah. |
 | `tgcloud/lib/reminder.js` | Pengurai waktu untuk `/ingatkan`. |
 | `tgcloud/tasks/sendReminder.js` | Mengirim pesan pengingat saat waktunya tiba. |
-| `tgcloud/schema.js` | Skema database (belum dipakai). |
+| `tgcloud/schema.js` | Tabel database: pengaturan zona waktu dan pengingat harian. |
+| `tgcloud/lib/daily.js` | Logika pengingat harian (hitung jadwal, validasi). |
+| `tgcloud/endpoints/` | API untuk Mini App: `getDaily`, `saveDaily`, `deleteDaily`, `setTimezone`. |
+| `tgcloud/tasks/dailyTick.js` | Dijalankan tiap menit, mengirim pengingat harian yang sudah waktunya. |
+| `tgcloud/tasks/setupMiniApp.js` | Memasang tombol menu Mini App dan daftar perintah (dijalankan saat deploy). |
+| `tgcloud/tasks/selfTest.js` | Uji singkat setelah deploy. |
+| `webapp/` | Mini App (HTML, CSS, JS biasa, tanpa build). |
 | `.github/workflows/deploy.yml` | Deploy otomatis lewat GitHub Actions. |
 | `AGENTS.md`, `docs/tgcloud-sdk.md` | Panduan dan referensi SDK dari Telegram. |
 
@@ -47,7 +54,17 @@ npx tgcloud login   # tempel token CLI Access saat diminta
 npx tgcloud push
 ```
 
-Setelah deploy, Telegram mengatur webhook bot secara otomatis. Coba kirim `/start` ke bot Anda.
+Workflow otomatis juga menerapkan perubahan database (`migrate --safe`), menjalankan uji singkat, dan memasang tombol menu **Pengingat** yang membuka Mini App.
+Kalau deploy manual, jalankan juga:
+
+```bash
+npx tgcloud migrate
+npx tgcloud run tasks/setupMiniApp "{ url: 'https://app<id>.tgcloud.ai/' }"
+```
+
+`<id>` adalah angka di awal token CLI Access (`app<id>:...`). Telegram mengatur webhook bot secara otomatis. Coba kirim `/start` ke bot Anda.
+
+Zona waktu bawaan adalah zona waktu perangkat pengguna saat pertama membuka Mini App, atau WITA bila tidak dikenali.
 
 ## Perintah lain yang berguna
 

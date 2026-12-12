@@ -1,0 +1,54 @@
+// tasks/selfTest.js — uji singkat setelah deploy (dijalankan workflow):
+//   npx tgcloud run tasks/selfTest
+// Memakai pengguna palsu id 1, lalu menghapus semua datanya lagi.
+
+import { db } from 'sdk';
+import { eq } from 'sdk/db';
+import { userSettings, dailyReminders } from '../schema.js';
+import getDaily from '../endpoints/getDaily.js';
+import saveDaily from '../endpoints/saveDaily.js';
+import setTimezone from '../endpoints/setTimezone.js';
+import deleteDaily from '../endpoints/deleteDaily.js';
+import { nextRunAt } from '../lib/daily.js';
+
+const USER = 1;
+const ctx = { initData: { user: { id: USER } } };
+
+function check(cond, msg) {
+  if (!cond) throw new Error(`selfTest gagal: ${msg}`);
+}
+
+async function cleanup() {
+  await db.delete(dailyReminders).where(eq(dailyReminders.userId, USER)).run();
+  await db.delete(userSettings).where(eq(userSettings.userId, USER)).run();
+}
+
+export default async function () {
+  await cleanup();
+  try {
+    let s = await getDaily({}, ctx);
+    check(s.tzOffset === null && s.reminders.length === 0, 'awal tidak kosong');
+
+    s = await saveDaily({ text: 'tes', hour: 7, minute: 30 }, ctx);
+    check(s.tzOffset === 480 && s.reminders.length === 1, 'tambah');
+    const id = s.reminders[0].id;
+
+    s = await saveDaily({ id, text: 'tes 2', hour: 21, minute: 5, enabled: false }, ctx);
+    check(s.reminders[0].text === 'tes 2' && s.reminders[0].enabled === false, 'ubah');
+
+    s = await setTimezone({ tzOffset: 420 }, ctx);
+    check(s.tzOffset === 420, 'zona waktu');
+    const row = await db.select().from(dailyReminders).where(eq(dailyReminders.id, id)).get();
+    check(Math.abs(row.nextRun - nextRunAt(21, 5, 420)) < 120, 'hitung ulang jadwal');
+
+    let refused = false;
+    try { await saveDaily({ text: '', hour: 7, minute: 0 }, ctx); } catch { refused = true; }
+    check(refused, 'teks kosong harus ditolak');
+
+    s = await deleteDaily({ id }, ctx);
+    check(s.reminders.length === 0, 'hapus');
+    console.log('selfTest OK');
+  } finally {
+    await cleanup();
+  }
+}

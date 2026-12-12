@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Pengingat harian</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="app">
+    <header>
+      <h1>Pengingat harian</h1>
+      <p class="hint">Bot akan mengirim pesan setiap hari pada jam yang Anda pilih.</p>
+    </header>
+
+    <section class="card">
+      <label for="tz">Zona waktu</label>
+      <select id="tz"></select>
+    </section>
+
+    <section id="form" class="card" hidden>
+      <h2 id="form-title">Pengingat baru</h2>
+      <label for="time">Jam</label>
+      <input id="time" type="time" value="07:00" required>
+      <label for="text">Isi pengingat</label>
+      <textarea id="text" rows="3" maxlength="500" placeholder="Contoh: Minum obat"></textarea>
+      <div class="row">
+        <button id="save" class="primary">Simpan</button>
+        <button id="cancel" class="secondary">Batal</button>
+      </div>
+    </section>
+
+    <section>
+      <div id="list"></div>
+      <p id="empty" class="hint center" hidden>Belum ada pengingat. Tambahkan yang pertama.</p>
+      <button id="add" class="primary wide">+ Tambah pengingat</button>
+      <p id="limit" class="hint center" hidden></p>
+    </section>
+
+    <p id="status" class="hint center">Memuat…</p>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

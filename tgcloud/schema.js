@@ -1,10 +1,22 @@
-import { table, integer, text } from 'sdk/db';
+import { table, integer, text, boolean, index } from 'sdk/db';
 
-// Your database tables go here as named exports. Deploying this file registers the
-// schema; applying the changes (a migration) updates the database.
+// Pengaturan per pengguna. tz_offset = selisih dari UTC dalam menit (WITA = 480).
+export const userSettings = table('user_settings', {
+  userId: integer('user_id').primaryKey(),
+  tzOffset: integer('tz_offset').notNull().default(480),
+});
 
-// Uncomment to define your first table:
-// export const users = table('users', {
-//   id:   integer('id').primaryKey({ autoIncrement: true }),
-//   name: text('name').notNull(),
-// });
+// Pengingat harian. Dikirim ke chat pribadi pengguna (chat id = user id).
+// next_run = waktu kirim berikutnya dalam detik unix (UTC).
+export const dailyReminders = table('daily_reminders', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  userId: integer('user_id').notNull(),
+  text: text('text').notNull(),
+  hour: integer('hour').notNull(),
+  minute: integer('minute').notNull(),
+  enabled: boolean('enabled').notNull().default(true),
+  nextRun: integer('next_run').notNull(),
+}, (t) => ({
+  userIdx: index('idx_daily_user').on(t.userId),
+  dueIdx: index('idx_daily_due').on(t.enabled, t.nextRun),
+}));
