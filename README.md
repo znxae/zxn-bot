@@ -7,10 +7,8 @@ Tidak perlu server sendiri: kodenya dijalankan langsung oleh Telegram.
 
 - `/start`: menyapa pengguna.
 - `/help`: menampilkan daftar perintah.
-- `/ingatkan <waktu> <pesan>`: membuat pengingat, misalnya `/ingatkan 10m minum air` atau `/ingatkan 1j30m rapat`. Satuan d (detik), m (menit), j (jam), paling lama 24 jam.
 - Tombol **Menu** di chat bot, atau `/menu`: membuka Mini App dengan menu Pengingat harian, Negara & zona waktu, dan Bantuan. `/harian` langsung membuka halaman pengingat harian. Bot mengirim pesan setiap hari pada jam yang dipilih.
-- Pesan teks lain: dibalas dengan teks yang sama ("Anda menulis: ...").
-- Pesan bukan teks (foto, stiker, dll.): dijawab bahwa bot baru bisa membalas teks.
+- Pesan selain perintah (teks biasa, foto, stiker): tidak dibalas.
 
 ## Struktur
 
@@ -18,8 +16,6 @@ Tidak perlu server sendiri: kodenya dijalankan langsung oleh Telegram.
 |------|-----|
 | `tgcloud/handlers/message.js` | Menangani setiap pesan masuk. |
 | `tgcloud/lib/replies.js` | Teks balasan dan pengurai perintah. |
-| `tgcloud/lib/reminder.js` | Pengurai waktu untuk `/ingatkan`. |
-| `tgcloud/tasks/sendReminder.js` | Mengirim pesan pengingat saat waktunya tiba. |
 | `tgcloud/schema.js` | Tabel database: pengaturan zona waktu dan pengingat harian. |
 | `tgcloud/lib/daily.js` | Logika pengingat harian (hitung jadwal, validasi). |
 | `tgcloud/endpoints/` | API untuk Mini App: `getDaily`, `saveDaily`, `deleteDaily`, `setTimezone`. |

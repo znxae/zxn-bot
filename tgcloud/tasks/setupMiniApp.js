@@ -18,7 +18,6 @@ export default async function (input) {
       { command: 'start', description: 'Mulai' },
       { command: 'menu', description: 'Buka menu' },
       { command: 'harian', description: 'Atur pengingat harian' },
-      { command: 'ingatkan', description: 'Pengingat sekali, mis. /ingatkan 10m minum air' },
       { command: 'help', description: 'Bantuan' },
     ],
   });
