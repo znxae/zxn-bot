@@ -2,7 +2,7 @@ name: Pratinjau Mini App
 
 on:
   push:
-    paths: ['webapp/**', 'scripts/preview.mjs']
+    paths: ['webapp/**', 'scripts/preview.mjs', '.github/workflows/preview.yml']
   workflow_dispatch:
 
 permissions:
