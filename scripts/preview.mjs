@@ -65,7 +65,7 @@ for (const [name, theme] of Object.entries(themes)) {
   await page.waitForTimeout(400);
   await page.screenshot({ path: `preview/${name}-3-tambah.png` });
   await page.click('[data-close]');
-  await page.click('[data-back]');
+  await page.evaluate(() => go('home'));
   await page.click('[data-go=settings]');
   await page.waitForTimeout(300);
   await page.screenshot({ path: `preview/${name}-4-negara.png` });
