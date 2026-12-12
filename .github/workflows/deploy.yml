@@ -1,0 +1,39 @@
+name: Deploy ke Telegram Serverless
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      TGCLOUD_TOKEN: ${{ secrets.TGCLOUD_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cek token
+        run: |
+          if [ -z "$TGCLOUD_TOKEN" ]; then
+            echo "::error::Secret TGCLOUD_TOKEN belum diisi. Tambahkan di Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # Ambil keadaan bot di cloud dulu, supaya push tahu revisi terakhir.
+      - name: Sinkron dengan cloud
+        run: npx tgcloud fetch
+
+      - name: Deploy
+        run: npx tgcloud push
