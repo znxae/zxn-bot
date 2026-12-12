@@ -5,6 +5,9 @@ on:
     paths: ['webapp/**', 'scripts/preview.mjs']
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   preview:
     runs-on: ubuntu-latest
@@ -19,3 +22,12 @@ jobs:
         with:
           name: pratinjau-mini-app
           path: preview/
+      # Simpan juga ke branch "pratinjau" supaya gambar bisa dilihat di GitHub.
+      - name: Simpan ke branch pratinjau
+        run: |
+          cd preview
+          git init -q -b pratinjau
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -q --allow-empty -m "Pratinjau dari ${GITHUB_SHA::7}"
+          git add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -q --amend -m "Pratinjau dari ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" pratinjau
