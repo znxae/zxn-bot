@@ -49,6 +49,9 @@ jobs:
       - name: Uji singkat
         run: npx tgcloud run tasks/selfTest
 
+      - name: Uji pdf-lib
+        run: npx tgcloud run tasks/pdfCheck
+
       # Alamat Mini App adalah https://app<id>.tgcloud.ai/, id diambil dari awal token.
       - name: Pasang tombol menu Mini App
         run: |
