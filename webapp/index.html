@@ -110,6 +110,7 @@
       <div class="row-item"><code>/harian</code><span>Langsung ke pengingat harian</span></div>
       <div class="row-item"><code>/help</code><span>Daftar perintah</span></div>
     </div>
+    <p class="hint">Di pesan pengingat, {nama}, {jam}, {hari} dan {tanggal} diganti otomatis saat pesan dikirim.</p>
   </section>
 
   <!-- Lembar tambah/ubah pengingat -->
@@ -122,8 +123,11 @@
         <input id="time" type="time" value="07:00">
       </label>
       <div class="chips" id="chips"></div>
-      <label class="field-label" for="text">Isi pengingat</label>
-      <textarea id="text" rows="3" maxlength="500" placeholder="Contoh: Minum obat"></textarea>
+      <label class="field-label" for="text">Pesan yang dikirim bot</label>
+      <textarea id="text" rows="4" maxlength="1000" placeholder="Contoh: Hai {nama}, waktunya minum obat 💊"></textarea>
+      <div class="tokens" id="tokens"></div>
+      <div class="field-label">Pratinjau</div>
+      <div class="preview"><div class="bubble"><span id="preview-text"></span><span class="bubble-time" id="preview-time"></span></div></div>
       <div class="sheet-actions">
         <button id="delete" class="btn danger-ghost" hidden>Hapus</button>
         <button id="save" class="btn primary">Simpan</button>

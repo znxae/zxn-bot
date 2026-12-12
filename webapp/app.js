@@ -203,7 +203,7 @@ function renderHome() {
 
   const next = nextReminder();
   $('next-text').textContent = next
-    ? `${pad(next.hour)}:${pad(next.minute)} · ${next.text}`
+    ? `${pad(next.hour)}:${pad(next.minute)} · ${renderMessage(next.text, next.hour, next.minute)}`
     : 'Belum ada pengingat aktif';
 
   const active = state.reminders.filter((r) => r.enabled).length;
@@ -236,7 +236,7 @@ function reminderItem(r) {
 
   const time = el('div', 'time', `${pad(r.hour)}:${pad(r.minute)}`);
   const body = el('div', 'body');
-  body.append(el('p', 'text', r.text), el('p', 'meta', r.enabled ? 'Setiap hari' : 'Nonaktif'));
+  body.append(el('p', 'text', renderMessage(r.text, r.hour, r.minute)), el('p', 'meta', r.enabled ? 'Setiap hari' : 'Nonaktif'));
 
   const sw = el('label', 'switch');
   const cb = document.createElement('input');
@@ -341,6 +341,53 @@ async function pickZone(zone) {
   }
 }
 
+/* ---------- Isi pesan ---------- */
+
+// Salinan tgcloud/lib/message.js untuk pratinjau; ubah keduanya bersamaan.
+const DAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli',
+  'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+function renderMessage(template, hour, minute) {
+  const offset = zoneOffset(currentZone()) ?? -new Date().getTimezoneOffset();
+  const d = new Date(Date.now() + offset * 60000);
+  const values = {
+    nama: (user && user.first_name) || 'kamu',
+    jam: `${pad(hour)}:${pad(minute)}`,
+    hari: DAYS[d.getUTCDay()],
+    tanggal: `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`,
+  };
+  return template.replace(/\{(nama|jam|hari|tanggal)\}/gi, (_, k) => values[k.toLowerCase()]);
+}
+
+const TOKENS = [
+  ['{nama}', 'Nama'], ['{jam}', 'Jam'], ['{hari}', 'Hari'], ['{tanggal}', 'Tanggal'],
+];
+const EMOJIS = ['⏰', '💊', '💧', '🙏', '📚', '🏃', '🍽️', '😴'];
+
+function insertAtCursor(value) {
+  const t = $('text');
+  const start = t.selectionStart ?? t.value.length;
+  const end = t.selectionEnd ?? t.value.length;
+  t.value = t.value.slice(0, start) + value + t.value.slice(end);
+  t.focus();
+  t.selectionStart = t.selectionEnd = start + value.length;
+  updatePreview();
+  safe(() => tg.HapticFeedback.selectionChanged());
+}
+
+function sheetTime() {
+  const [h, m] = ($('time').value || '').split(':').map(Number);
+  return [Number.isInteger(h) ? h : 0, Number.isInteger(m) ? m : 0];
+}
+
+function updatePreview() {
+  const [h, m] = sheetTime();
+  const text = $('text').value.trim();
+  $('preview-text').textContent = text ? renderMessage(text, h, m) : 'Tulis pesan di atas…';
+  $('preview-time').textContent = `${pad(h)}:${pad(m)}`;
+}
+
 /* ---------- Lembar tambah/ubah ---------- */
 
 const QUICK_TIMES = ['05:00', '07:00', '12:00', '15:00', '18:00', '21:00'];
@@ -349,7 +396,7 @@ function openSheet(r) {
   editing = r || null;
   $('sheet-title').textContent = r ? 'Ubah pengingat' : 'Pengingat baru';
   $('time').value = r ? `${pad(r.hour)}:${pad(r.minute)}` : '07:00';
-  $('text').value = r ? r.text : '';
+  $('text').value = r ? r.text : '⏰ Hai {nama}, ';
   $('delete').hidden = !r;
 
   const chips = $('chips');
@@ -358,10 +405,27 @@ function openSheet(r) {
     const b = el('button', null, t);
     b.onclick = () => {
       $('time').value = t;
+      updatePreview();
       safe(() => tg.HapticFeedback.selectionChanged());
     };
     chips.appendChild(b);
   }
+
+  const tokens = $('tokens');
+  tokens.textContent = '';
+  for (const [value, label] of TOKENS) {
+    const b = el('button', null, `+ ${label}`);
+    b.type = 'button';
+    b.onclick = () => insertAtCursor(value);
+    tokens.appendChild(b);
+  }
+  for (const e of EMOJIS) {
+    const b = el('button', 'emoji', e);
+    b.type = 'button';
+    b.onclick = () => insertAtCursor(e);
+    tokens.appendChild(b);
+  }
+  updatePreview();
 
   $('sheet').hidden = false;
   if (tg && tg.BackButton) tg.BackButton.show();
@@ -378,7 +442,7 @@ async function saveSheet() {
   const [h, m] = ($('time').value || '').split(':').map(Number);
   const text = $('text').value.trim();
   if (!Number.isInteger(h) || !Number.isInteger(m)) return showAlert('Pilih jamnya dulu.');
-  if (!text) return showAlert('Isi pengingat tidak boleh kosong.');
+  if (!text) return showAlert('Pesan pengingat tidak boleh kosong.');
   const input = { text, hour: h, minute: m, enabled: editing ? editing.enabled : true };
   if (editing) input.id = editing.id;
   const wasEditing = !!editing;
@@ -427,6 +491,8 @@ async function init() {
   $('add').onclick = () => openSheet(null);
   $('save').onclick = saveSheet;
   $('delete').onclick = deleteFromSheet;
+  $('text').oninput = updatePreview;
+  $('time').oninput = updatePreview;
   $('search').oninput = () => renderCountries(countryOfZone(currentZone()));
 
   try {

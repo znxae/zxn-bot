@@ -30,5 +30,5 @@ export default async function (input, ctx) {
     }
     await db.insert(dailyReminders).values({ userId, ...data, nextRun }).run();
   }
-  return stateFor(userId);
+  return stateFor(userId, ctx);
 }

@@ -7,7 +7,7 @@ import { ZONES } from './zones.js';
 
 export const DEFAULT_SETTINGS = { tzName: 'Asia/Makassar', tzOffset: 480 }; // WITA
 export const MAX_REMINDERS = 10;
-export const MAX_TEXT = 500;
+export const MAX_TEXT = 1000;
 const DAY = 86400;
 const ALL_ZONES = new Set(Object.values(ZONES).flat());
 
@@ -37,7 +37,7 @@ export function zoneOffset(zone, sec) {
   }
 }
 
-function offsetFor(settings, sec) {
+export function offsetFor(settings, sec) {
   return (settings.tzName && zoneOffset(settings.tzName, sec)) ?? settings.tzOffset;
 }
 
@@ -62,9 +62,9 @@ function intInRange(value, min, max) {
 
 export function validateReminder(input) {
   const text = typeof input.text === 'string' ? input.text.trim() : '';
-  if (!text) throw new EndpointError('Isi pengingat tidak boleh kosong.', { code: 'NO_TEXT' });
+  if (!text) throw new EndpointError('Pesan pengingat tidak boleh kosong.', { code: 'NO_TEXT' });
   if (text.length > MAX_TEXT) {
-    throw new EndpointError(`Isi pengingat paling panjang ${MAX_TEXT} karakter.`, { code: 'TEXT_TOO_LONG' });
+    throw new EndpointError(`Pesan pengingat paling panjang ${MAX_TEXT} karakter.`, { code: 'TEXT_TOO_LONG' });
   }
   if (!intInRange(input.hour, 0, 23) || !intInRange(input.minute, 0, 59)) {
     throw new EndpointError('Jam tidak valid.', { code: 'BAD_TIME' });
@@ -92,7 +92,15 @@ export function requireUser(ctx) {
 
 export async function getSettings(userId) {
   const row = await db.select().from(userSettings).where(eq(userSettings.userId, userId)).get();
-  return row ? { tzName: row.tzName, tzOffset: row.tzOffset } : null;
+  return row ? { tzName: row.tzName, tzOffset: row.tzOffset, firstName: row.firstName } : null;
+}
+
+// Simpan nama depan terbaru dari Telegram (untuk {nama}), bila pengaturan sudah ada dan namanya berubah.
+export async function rememberName(userId, ctx, settings) {
+  const name = String(ctx?.initData?.user?.first_name ?? '').slice(0, 64) || null;
+  if (!settings || !name || settings.firstName === name) return;
+  await db.update(userSettings).set({ firstName: name }).where(eq(userSettings.userId, userId)).run();
+  settings.firstName = name;
 }
 
 export async function saveSettings(userId, settings) {
@@ -101,8 +109,9 @@ export async function saveSettings(userId, settings) {
 }
 
 // Semua yang ditampilkan Mini App.
-export async function stateFor(userId) {
+export async function stateFor(userId, ctx) {
   const settings = await getSettings(userId);
+  await rememberName(userId, ctx, settings);
   const rows = await db.select().from(dailyReminders)
     .where(eq(dailyReminders.userId, userId))
     .orderBy(asc(dailyReminders.hour), asc(dailyReminders.minute), asc(dailyReminders.id))

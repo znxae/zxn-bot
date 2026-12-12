@@ -4,7 +4,8 @@
 import { db, api, BotApiError } from 'sdk';
 import { eq, and, lte, asc } from 'sdk/db';
 import { dailyReminders } from '../schema.js';
-import { nowSec, nextRunAt, getSettings, DEFAULT_SETTINGS } from '../lib/daily.js';
+import { nowSec, nextRunAt, offsetFor, getSettings, DEFAULT_SETTINGS } from '../lib/daily.js';
+import { renderMessage } from '../lib/message.js';
 
 const BATCH = 50;
 // Pengingat yang terlambat lebih dari ini (mis. layanan sempat berhenti) dilewati sampai besok.
@@ -30,8 +31,13 @@ export default async function () {
 
     if (now - r.nextRun > MAX_LATE) continue;
 
+    const settings = settingsCache.get(r.userId);
+    const text = renderMessage(r.text, {
+      name: settings.firstName, hour: r.hour, minute: r.minute,
+      localSec: now + offsetFor(settings, now) * 60,
+    });
     try {
-      await api.sendMessage({ chat_id: r.userId, text: `⏰ Pengingat harian: ${r.text}` });
+      await api.sendMessage({ chat_id: r.userId, text });
     } catch (e) {
       if (e instanceof BotApiError && e.code === 403) {
         // Pengguna memblokir bot atau belum pernah memulai chat: matikan pengingatnya.

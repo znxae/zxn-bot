@@ -27,10 +27,10 @@ function mock(theme) {
   const state = {
     tzName: 'Asia/Makassar', tzOffset: 480, defaultTzName: 'Asia/Makassar', maxReminders: 10,
     reminders: [
-      { id: 1, text: 'Sholat Subuh', hour: 4, minute: 45, enabled: true },
-      { id: 2, text: 'Minum obat', hour: 7, minute: 0, enabled: true },
+      { id: 1, text: '🙏 Waktunya Sholat Subuh, {nama}', hour: 4, minute: 45, enabled: true },
+      { id: 2, text: '⏰ Hai {nama}, jangan lupa minum obat 💊', hour: 7, minute: 0, enabled: true },
       { id: 3, text: 'Olahraga sore 30 menit', hour: 16, minute: 30, enabled: false },
-      { id: 4, text: 'Baca buku sebelum tidur', hour: 21, minute: 0, enabled: true },
+      { id: 4, text: '📚 {hari} malam, baca buku sebelum tidur', hour: 21, minute: 0, enabled: true },
     ],
   };
   const vars = Object.entries(theme).map(([k, v]) => `--tg-theme-${k.replace(/_/g, '-')}:${v}`).join(';');
@@ -65,6 +65,10 @@ for (const [name, theme] of Object.entries(themes)) {
   await page.click('#add');
   await page.waitForTimeout(400);
   await page.screenshot({ path: `preview/${name}-3-tambah.png` });
+  await page.evaluate(() => { closeSheet(); openSheet(state.reminders[1]); });
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `preview/${name}-3b-ubah.png` });
+  await page.evaluate(() => closeSheet());
   await page.click('[data-close]');
   await page.evaluate(() => go('home'));
   await page.click('[data-go=settings]');

@@ -198,6 +198,21 @@ textarea {
   width: 100%; border: 0; border-radius: 14px; background: var(--soft); color: var(--text);
   font: inherit; padding: 12px 14px; resize: none; outline: none;
 }
+.tokens { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.tokens button {
+  padding: 5px 10px; border-radius: 999px; font-size: 13px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--link);
+}
+.tokens button.emoji { background: var(--soft); font-size: 16px; padding: 3px 8px; }
+.preview {
+  border-radius: 14px; padding: 12px; background: var(--soft);
+}
+.bubble {
+  max-width: 88%; background: var(--card); color: var(--text); border-radius: 16px 16px 16px 4px;
+  padding: 8px 12px 6px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, .08); display: inline-block;
+}
+.bubble-time { float: right; color: var(--hint); font-size: 11px; margin: 6px 0 0 10px; }
 .sheet-actions { display: flex; gap: 10px; margin-top: 16px; }
 .sheet-actions .primary { flex: 1; }
 

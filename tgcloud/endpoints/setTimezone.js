@@ -16,5 +16,5 @@ export default async function (input, ctx) {
       .set({ nextRun: nextRunAt(r.hour, r.minute, settings) })
       .where(eq(dailyReminders.id, r.id)).run();
   }
-  return stateFor(userId);
+  return stateFor(userId, ctx);
 }

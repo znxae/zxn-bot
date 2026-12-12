@@ -7,6 +7,8 @@ export const userSettings = table('user_settings', {
   userId: integer('user_id').primaryKey(),
   tzOffset: integer('tz_offset').notNull().default(480),
   tzName: text('tz_name'),
+  // Nama depan di Telegram, untuk {nama} di pesan pengingat. Diperbarui saat Mini App dibuka.
+  firstName: text('first_name'),
 });
 
 // Pengingat harian. Dikirim ke chat pribadi pengguna (chat id = user id).

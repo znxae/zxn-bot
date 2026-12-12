@@ -42,6 +42,10 @@ jobs:
       - name: Terapkan perubahan database
         run: npx tgcloud migrate --safe
 
+      # Sekali saja per versi data (aman dijalankan berulang).
+      - name: Perbarui data lama
+        run: npx tgcloud run tasks/upgradeData
+
       - name: Uji singkat
         run: npx tgcloud run tasks/selfTest
 

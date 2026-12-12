@@ -10,9 +10,10 @@ import saveDaily from '../endpoints/saveDaily.js';
 import setTimezone from '../endpoints/setTimezone.js';
 import deleteDaily from '../endpoints/deleteDaily.js';
 import { nextRunAt, zoneOffset, nowSec } from '../lib/daily.js';
+import { renderMessage } from '../lib/message.js';
 
 const USER = 1;
-const ctx = { initData: { user: { id: USER } } };
+const ctx = { initData: { user: { id: USER, first_name: 'Tes' } } };
 
 function check(cond, msg) {
   if (!cond) throw new Error(`selfTest gagal: ${msg}`);
@@ -50,6 +51,15 @@ export default async function () {
     let refused = false;
     try { await saveDaily({ text: '', hour: 7, minute: 0 }, ctx); } catch { refused = true; }
     check(refused, 'teks kosong harus ditolak');
+
+    const settingsRow = await db.select().from(userSettings).where(eq(userSettings.userId, USER)).get();
+    check(settingsRow.firstName === 'Tes', 'simpan nama');
+
+    // 12 Desember 2026 pukul 07:30 waktu lokal (hari Sabtu).
+    const msg = renderMessage('Halo {nama}, jam {JAM} hari {hari}, {tanggal}. {lain}', {
+      name: 'Iyan', hour: 7, minute: 30, localSec: Date.UTC(2026, 11, 12, 7, 30) / 1000,
+    });
+    check(msg === 'Halo Iyan, jam 07:30 hari Sabtu, 12 Desember 2026. {lain}', `isi pesan: ${msg}`);
 
     s = await deleteDaily({ id }, ctx);
     check(s.reminders.length === 0, 'hapus');
