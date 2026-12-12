@@ -153,7 +153,7 @@ function deviceZone() {
 
 function go(name) {
   view = name;
-  for (const v of ['home', 'reminders', 'settings', 'help']) $(`view-${v}`).hidden = v !== name;
+  for (const v of ['home', 'reminders', 'settings', 'help', 'pdf', 'pdftool']) $(`view-${v}`).hidden = v !== name;
   if (name === 'settings') {
     settingsCountry = null;
     $('search').value = '';
@@ -173,7 +173,7 @@ function back() {
     renderSettings();
     return;
   }
-  go('home');
+  go(view === 'pdftool' ? 'pdf' : 'home');
 }
 
 /* ---------- Tampilan ---------- */
@@ -183,6 +183,8 @@ function renderAll() {
   renderHome();
   if (view === 'reminders') renderReminders();
   if (view === 'settings') renderSettings();
+  if (view === 'pdf') renderPdfTools();
+  if (view === 'pdftool') renderPdfForm();
 }
 
 function nextReminder() {
@@ -341,6 +343,234 @@ async function pickZone(zone) {
   }
 }
 
+/* ---------- Alat PDF ---------- */
+
+const PAGE_HINT = 'Contoh: 1-3, 5, 8- (8- artinya halaman 8 sampai akhir)';
+const PDF_TOOLS = [
+  {
+    id: 'images2pdf', icon: '🖼️', color: 'c-orange', title: 'Foto ke PDF', sub: 'Ubah foto jadi satu PDF',
+    step: 'Kirim fotonya di chat (boleh banyak sekaligus), lalu ketuk Proses.',
+    fields: [
+      { key: 'pageSize', label: 'Ukuran kertas', type: 'seg', def: 'A4', options: [
+        ['A4', 'A4'], ['F4', 'F4'], ['Letter', 'Letter'], ['Legal', 'Legal'], ['A5', 'A5'], ['A3', 'A3'], ['fit', 'Seukuran foto']] },
+      { key: 'orientation', label: 'Arah kertas', type: 'seg', def: 'auto', show: (o) => o.pageSize !== 'fit',
+        options: [['auto', 'Otomatis'], ['portrait', 'Tegak'], ['landscape', 'Mendatar']] },
+      { key: 'margin', label: 'Margin', type: 'seg', def: 'small',
+        options: [['none', 'Tanpa'], ['small', 'Kecil'], ['medium', 'Sedang'], ['large', 'Besar']] },
+      { key: 'fit', label: 'Posisi foto', type: 'seg', def: 'contain', show: (o) => o.pageSize !== 'fit',
+        options: [['contain', 'Pas di halaman'], ['cover', 'Penuhi (dipotong)'], ['original', 'Ukuran asli']] },
+      { key: 'quality', label: 'Kualitas foto', type: 'seg', def: 'high',
+        options: [['high', 'Tinggi'], ['medium', 'Sedang (file lebih kecil)']],
+        hint: 'Berlaku untuk foto biasa. Kirim sebagai file supaya kualitasnya tidak dikompres Telegram.' },
+      { key: 'order', label: 'Urutan halaman', type: 'seg', def: 'sent', options: [['sent', 'Sesuai urutan kirim'], ['reverse', 'Dibalik']] },
+    ],
+  },
+  {
+    id: 'merge', icon: '🧩', color: 'c-blue', title: 'Gabung PDF', sub: 'Satukan beberapa PDF',
+    step: 'Kirim 2 sampai 20 file PDF sesuai urutan, lalu ketuk Proses.',
+    fields: [
+      { key: 'order', label: 'Urutan file', type: 'seg', def: 'sent', options: [['sent', 'Sesuai urutan kirim'], ['reverse', 'Dibalik']] },
+    ],
+  },
+  {
+    id: 'split', icon: '✂️', color: 'c-purple', title: 'Pisah PDF', sub: 'Pisahkan halaman jadi file sendiri',
+    step: 'Kirim satu file PDF. Langsung diproses.',
+    fields: [
+      { key: 'mode', label: 'Cara memisah', type: 'seg', def: 'ranges',
+        options: [['ranges', 'Per rentang'], ['every', 'Setiap N halaman'], ['extract', 'Ambil halaman tertentu']] },
+      { key: 'pages', label: 'Rentang halaman', type: 'text', def: '', show: (o) => o.mode !== 'every',
+        placeholder: '1-3, 4-6', hint: 'Per rentang: setiap rentang jadi satu file. Ambil halaman: semua halaman yang disebut jadi satu file. ' + PAGE_HINT },
+      { key: 'every', label: 'Jumlah halaman per file', type: 'number', def: 1, min: 1, max: 500, show: (o) => o.mode === 'every',
+        hint: 'Isi 1 untuk memisah setiap halaman. Paling banyak 20 file hasil.' },
+    ],
+  },
+  {
+    id: 'rotate', icon: '🔄', color: 'c-teal', title: 'Putar halaman', sub: 'Putar semua atau sebagian halaman',
+    step: 'Kirim satu file PDF. Langsung diproses.',
+    fields: [
+      { key: 'angle', label: 'Putar', type: 'seg', def: 90, options: [[90, '90° kanan'], [180, '180°'], [270, '90° kiri']] },
+      { key: 'scope', label: 'Halaman', type: 'seg', def: 'all',
+        options: [['all', 'Semua'], ['odd', 'Ganjil'], ['even', 'Genap'], ['pages', 'Pilih']] },
+      { key: 'pages', label: 'Nomor halaman', type: 'text', def: '', show: (o) => o.scope === 'pages', placeholder: '1, 3-5', hint: PAGE_HINT },
+    ],
+  },
+  {
+    id: 'remove', icon: '🗑️', color: 'c-red', title: 'Hapus halaman', sub: 'Buang halaman yang tidak perlu',
+    step: 'Kirim satu file PDF. Langsung diproses.',
+    fields: [
+      { key: 'pages', label: 'Halaman yang dihapus', type: 'text', def: '', placeholder: '2, 5-7', hint: PAGE_HINT },
+    ],
+  },
+  {
+    id: 'reorder', icon: '🔀', color: 'c-green', title: 'Urutkan halaman', sub: 'Ubah urutan halaman',
+    step: 'Kirim satu file PDF. Langsung diproses.',
+    fields: [
+      { key: 'mode', label: 'Cara mengurutkan', type: 'seg', def: 'custom',
+        options: [['custom', 'Urutan sendiri'], ['reverse', 'Balik semua'], ['oddEven', 'Ganjil dulu, lalu genap']] },
+      { key: 'pages', label: 'Urutan baru', type: 'text', def: '', show: (o) => o.mode === 'custom', placeholder: '3, 1, 2',
+        hint: 'Halaman yang tidak disebut ditaruh di belakang sesuai urutan aslinya.' },
+    ],
+  },
+  {
+    id: 'numbers', icon: '🔢', color: 'c-blue', title: 'Nomor halaman', sub: 'Tambahkan nomor di tiap halaman',
+    step: 'Kirim satu file PDF. Langsung diproses.',
+    fields: [
+      { key: 'position', label: 'Posisi', type: 'seg', def: 'bottom-center', options: [
+        ['bottom-left', 'Bawah kiri'], ['bottom-center', 'Bawah tengah'], ['bottom-right', 'Bawah kanan'],
+        ['top-left', 'Atas kiri'], ['top-center', 'Atas tengah'], ['top-right', 'Atas kanan']] },
+      { key: 'format', label: 'Tulisan', type: 'seg', def: 'n', options: [
+        ['n', '1'], ['n/total', '1 / 10'], ['page-n', 'Halaman 1'], ['page-n-of-total', 'Halaman 1 dari 10']] },
+      { key: 'start', label: 'Mulai dari nomor', type: 'number', def: 1, min: 0, max: 100000 },
+      { key: 'fontSize', label: 'Ukuran huruf', type: 'range', def: 11, min: 6, max: 36 },
+      { key: 'color', label: 'Warna', type: 'seg', def: 'black', options: [['black', 'Hitam'], ['gray', 'Abu-abu'], ['blue', 'Biru'], ['red', 'Merah']] },
+      { key: 'skipFirst', label: 'Lewati halaman pertama (sampul)', type: 'switch', def: false },
+    ],
+  },
+  {
+    id: 'watermark', icon: '💧', color: 'c-purple', title: 'Tanda air', sub: 'Tulisan transparan di tiap halaman',
+    step: 'Kirim satu file PDF. Langsung diproses.',
+    fields: [
+      { key: 'text', label: 'Teks tanda air', type: 'text', def: 'RAHASIA', placeholder: 'RAHASIA', hint: 'Huruf Latin, angka dan tanda baca, tanpa emoji. Paling panjang 60 karakter.' },
+      { key: 'layout', label: 'Tata letak', type: 'seg', def: 'center', options: [['center', 'Satu di tengah'], ['tiled', 'Berulang memenuhi halaman']] },
+      { key: 'angle', label: 'Kemiringan', type: 'seg', def: 45, options: [[0, 'Datar'], [45, 'Miring naik'], [-45, 'Miring turun'], [90, 'Tegak']] },
+      { key: 'fontSize', label: 'Ukuran huruf', type: 'range', def: 56, min: 12, max: 160 },
+      { key: 'opacity', label: 'Ketebalan (%)', type: 'range', def: 25, min: 5, max: 100 },
+      { key: 'color', label: 'Warna', type: 'seg', def: 'gray', options: [['gray', 'Abu-abu'], ['red', 'Merah'], ['blue', 'Biru'], ['black', 'Hitam']] },
+    ],
+  },
+];
+const FILE_NAME_DEFAULT = {
+  images2pdf: 'foto', merge: 'gabungan', split: 'pisah', rotate: 'diputar',
+  remove: 'tanpa-halaman', reorder: 'diurutkan', numbers: 'bernomor', watermark: 'tanda-air',
+};
+
+let pdfTool = null;
+let pdfOptions = {};
+
+function renderPdfTools() {
+  const grid = $('pdf-tools');
+  if (grid.childElementCount) return;
+  for (const t of PDF_TOOLS) {
+    const b = el('button', 'tile');
+    b.append(el('span', `tile-icon ${t.color}`, t.icon), el('span', 'tile-title', t.title), el('span', 'tile-sub', t.sub));
+    b.onclick = () => openPdfTool(t.id);
+    grid.appendChild(b);
+  }
+}
+
+function savedPdfOptions(id) {
+  return safe(() => JSON.parse(localStorage.getItem(`pdf:${id}`) || '{}')) || {};
+}
+
+function openPdfTool(id) {
+  pdfTool = PDF_TOOLS.find((t) => t.id === id);
+  const saved = savedPdfOptions(id);
+  pdfOptions = {};
+  for (const f of pdfTool.fields) pdfOptions[f.key] = f.key in saved ? saved[f.key] : f.def;
+  pdfOptions.fileName = saved.fileName || '';
+  go('pdftool');
+}
+
+function pdfField(f) {
+  const box = el('div', 'field' + (f.type === 'switch' ? ' row' : ''));
+  box.appendChild(el('div', 'field-label', f.label));
+  const set = (v) => { pdfOptions[f.key] = v; };
+
+  if (f.type === 'seg') {
+    const seg = el('div', 'seg');
+    for (const [value, label] of f.options) {
+      const b = el('button', value === pdfOptions[f.key] ? 'on' : '', label);
+      b.type = 'button';
+      b.onclick = () => {
+        set(value);
+        safe(() => tg.HapticFeedback.selectionChanged());
+        renderPdfForm();
+      };
+      seg.appendChild(b);
+    }
+    box.appendChild(seg);
+  } else if (f.type === 'text') {
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.value = pdfOptions[f.key] ?? '';
+    input.placeholder = f.placeholder || '';
+    input.maxLength = 120;
+    input.oninput = () => set(input.value);
+    box.appendChild(input);
+  } else if (f.type === 'number') {
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.inputMode = 'numeric';
+    input.min = f.min;
+    input.max = f.max;
+    input.value = pdfOptions[f.key];
+    input.oninput = () => set(input.value === '' ? f.def : Number(input.value));
+    box.appendChild(input);
+  } else if (f.type === 'range') {
+    const wrap = el('div', 'range');
+    const input = document.createElement('input');
+    input.type = 'range';
+    input.min = f.min;
+    input.max = f.max;
+    input.value = pdfOptions[f.key];
+    const out = el('output', null, String(pdfOptions[f.key]));
+    input.oninput = () => { set(Number(input.value)); out.textContent = input.value; };
+    wrap.append(input, out);
+    box.appendChild(wrap);
+  } else if (f.type === 'switch') {
+    const sw = el('label', 'switch');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = !!pdfOptions[f.key];
+    cb.onchange = () => set(cb.checked);
+    sw.append(cb, el('span'));
+    box.appendChild(sw);
+  }
+  if (f.hint) box.appendChild(el('div', 'field-hint', f.hint));
+  return box;
+}
+
+function renderPdfForm() {
+  if (!pdfTool) return;
+  $('pdftool-title').textContent = `${pdfTool.icon} ${pdfTool.title}`;
+  $('pdftool-sub').textContent = pdfTool.sub;
+  $('pdftool-step2').textContent = pdfTool.step;
+  const form = $('pdftool-form');
+  form.textContent = '';
+  for (const f of pdfTool.fields) {
+    if (!f.show || f.show(pdfOptions)) form.appendChild(pdfField(f));
+  }
+  form.appendChild(pdfField({
+    key: 'fileName', label: 'Nama file hasil', type: 'text',
+    placeholder: FILE_NAME_DEFAULT[pdfTool.id], hint: 'Tanpa .pdf. Kosongkan untuk nama bawaan.',
+  }));
+}
+
+async function startPdf() {
+  if (!pdfTool || busy) return;
+  const options = { ...pdfOptions };
+  for (const f of pdfTool.fields) {
+    if (f.show && !f.show(options)) continue;
+    if (f.type === 'text' && f.key === 'pages' && !String(options.pages || '').trim()) {
+      return showAlert(`Isi "${f.label}" dulu.`);
+    }
+  }
+  safe(() => localStorage.setItem(`pdf:${pdfTool.id}`, JSON.stringify(options)));
+  busy = true;
+  document.body.classList.add('busy');
+  try {
+    await call('pdfStart', { tool: pdfTool.id, options });
+    haptic('success');
+    if (tg && tg.showAlert) tg.showAlert('Siap. Kirim file Anda di chat bot.', () => tg.close());
+    else toast('Siap. Kirim file Anda di chat bot.');
+  } catch (err) {
+    showAlert(err && err.type === 'ENDPOINT_ERROR' ? err.message : 'Gagal memulai. Coba lagi.');
+  } finally {
+    busy = false;
+    document.body.classList.remove('busy');
+  }
+}
+
 /* ---------- Isi pesan ---------- */
 
 // Salinan tgcloud/lib/message.js untuk pratinjau; ubah keduanya bersamaan.
@@ -493,6 +723,7 @@ async function init() {
   $('delete').onclick = deleteFromSheet;
   $('text').oninput = updatePreview;
   $('time').oninput = updatePreview;
+  $('pdf-start').onclick = startPdf;
   $('search').oninput = () => renderCountries(countryOfZone(currentZone()));
 
   try {
@@ -513,7 +744,7 @@ async function init() {
 
   $('loading').hidden = true;
   const start = (location.hash || '').replace('#', '');
-  go(['reminders', 'settings', 'help'].includes(start) ? start : 'home');
+  go(['reminders', 'settings', 'help', 'pdf'].includes(start) ? start : 'home');
   setInterval(() => { if (view === 'home') renderHome(); }, 30000);
 }
 

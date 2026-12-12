@@ -8,7 +8,12 @@ Tidak perlu server sendiri: kodenya dijalankan langsung oleh Telegram.
 - `/start`: menyapa pengguna.
 - `/help`: menampilkan daftar perintah.
 - Tombol **Menu** di chat bot, atau `/menu`: membuka Mini App dengan menu Pengingat harian, Negara & zona waktu, dan Bantuan. `/harian` langsung membuka halaman pengingat harian. Bot mengirim pesan setiap hari pada jam yang dipilih, persis seperti yang ditulis pengguna. Kata `{nama}`, `{jam}`, `{hari}` dan `{tanggal}` diganti otomatis saat dikirim.
-- Pesan selain perintah (teks biasa, foto, stiker): tidak dibalas.
+- `/pdf` atau Menu > **Alat PDF**: pilih alat dan pengaturannya di Mini App, lalu kirim file di chat. Hasilnya dikirim sebagai file PDF.
+  - Foto ke PDF: ukuran kertas (A4, F4, Letter, Legal, A5, A3, seukuran foto), arah, margin, posisi foto (pas, penuhi, ukuran asli), kualitas foto, urutan.
+  - Gabung PDF (2–20 file), Pisah PDF (per rentang, setiap N halaman, ambil halaman tertentu), Putar halaman, Hapus halaman, Urutkan halaman.
+  - Nomor halaman (posisi, format, nomor awal, ukuran, warna, lewati sampul) dan Tanda air (teks, tata letak, kemiringan, ukuran, ketebalan, warna).
+  - Semua alat bisa memberi nama file hasil. Batas: file masuk 20 MB, hasil 50 MB, PDF yang dikunci kata sandi tidak bisa diproses.
+- Pesan selain perintah (teks biasa, foto, stiker): tidak dibalas, kecuali file untuk Alat PDF yang sedang dimulai.
 
 ## Struktur
 
@@ -18,6 +23,13 @@ Tidak perlu server sendiri: kodenya dijalankan langsung oleh Telegram.
 | `tgcloud/lib/replies.js` | Teks balasan dan pengurai perintah. |
 | `tgcloud/schema.js` | Tabel database: pengaturan zona waktu dan pengingat harian. |
 | `tgcloud/lib/message.js` | Mengganti `{nama}`, `{jam}`, `{hari}`, `{tanggal}` di pesan pengingat. |
+| `tgcloud/lib/pdftools.js` | Alat PDF (foto ke PDF, gabung, pisah, putar, hapus, urutkan, nomor halaman, tanda air). |
+| `tgcloud/lib/pdfjob.js` | Alur Alat PDF di chat: mulai, terima file, proses, batal. |
+| `tgcloud/lib/vendor/pdf-lib.js` | [pdf-lib](https://github.com/Hopding/pdf-lib) 1.17.1 (MIT), disalin karena runtime tidak memuat paket npm. |
+| `tgcloud/handlers/callback_query.js` | Tombol Proses dan Batal di chat. |
+| `tgcloud/endpoints/pdfStart.js` | Dipanggil Mini App untuk memulai alat PDF. |
+| `tgcloud/tasks/runPdfJob.js` | Mengunduh file, menjalankan alat, mengirim hasil. |
+| `tgcloud/tasks/pdfCheck.js` | Uji singkat semua alat PDF setelah deploy. |
 | `tgcloud/tasks/upgradeData.js` | Memperbarui data lama sekali saja (dijalankan saat deploy). |
 | `tgcloud/lib/daily.js` | Logika pengingat harian (hitung jadwal, validasi). |
 | `tgcloud/endpoints/` | API untuk Mini App: `getDaily`, `saveDaily`, `deleteDaily`, `setTimezone`. |

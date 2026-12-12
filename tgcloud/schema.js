@@ -1,4 +1,4 @@
-import { table, integer, text, boolean, index } from 'sdk/db';
+import { table, integer, text, boolean, json, index } from 'sdk/db';
 
 // Pengaturan per pengguna.
 // tz_name = zona waktu IANA (mis. Asia/Makassar), dipilih lewat negara di Mini App.
@@ -24,4 +24,28 @@ export const dailyReminders = table('daily_reminders', {
 }, (t) => ({
   userIdx: index('idx_daily_user').on(t.userId),
   dueIdx: index('idx_daily_due').on(t.enabled, t.nextRun),
+}));
+
+// Pekerjaan Alat PDF yang sedang berjalan, satu per pengguna.
+// state: 'collecting' (menunggu file) atau 'running' (sedang diproses).
+// progress_msg_id: pesan "n file diterima"; 0 berarti sedang dikirim, null belum ada.
+export const pdfJobs = table('pdf_jobs', {
+  userId: integer('user_id').primaryKey(),
+  tool: text('tool').notNull(),
+  options: json('options').notNull(),
+  state: text('state').notNull().default('collecting'),
+  progressMsgId: integer('progress_msg_id'),
+  createdAt: integer('created_at').notNull(),
+});
+
+// File yang dikirim pengguna untuk pekerjaan Alat PDF, urut menurut id.
+// kind: 'image' atau 'pdf'.
+export const pdfFiles = table('pdf_files', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  userId: integer('user_id').notNull(),
+  fileId: text('file_id').notNull(),
+  kind: text('kind').notNull(),
+  messageId: integer('message_id').notNull(),
+}, (t) => ({
+  userIdx: index('idx_pdf_files_user').on(t.userId, t.messageId),
 }));

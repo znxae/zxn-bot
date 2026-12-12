@@ -12,17 +12,21 @@ import {
   MENU_TEXT,
   DAILY_PRIVATE_ONLY,
   DAILY_NOT_READY,
+  PDF_TEXT,
 } from '../lib/replies.js';
+import { acceptFile } from '../lib/pdfjob.js';
 
 export default async function (message, ctx) {
   const chatId = message.chat.id;
   const text = message.text;
 
-  // Bot hanya menanggapi perintah. Pesan lain (teks biasa, foto, stiker) tidak dibalas.
-  if (typeof text !== 'string') return;
-
-  const command = parseCommand(text);
-  if (command === null) return;
+  // Bot hanya menanggapi perintah, dan file untuk Alat PDF yang sedang aktif.
+  // Pesan lain (teks biasa, foto atau stiker tanpa pekerjaan PDF) tidak dibalas.
+  const command = typeof text === 'string' ? parseCommand(text) : null;
+  if (command === null) {
+    if (message.chat.type === 'private') await acceptFile(message);
+    return;
+  }
 
   if (command === 'start') {
     await api.sendMessage({
@@ -33,10 +37,10 @@ export default async function (message, ctx) {
     return;
   }
 
-  if (command === 'menu' || command === 'harian') {
-    const daily = command === 'harian';
-    const keyboard = await miniAppKeyboard(message.chat, daily ? 'reminders' : '');
-    let reply = daily ? DAILY_TEXT : MENU_TEXT;
+  if (command === 'menu' || command === 'harian' || command === 'pdf') {
+    const page = { menu: '', harian: 'reminders', pdf: 'pdf' }[command];
+    const keyboard = await miniAppKeyboard(message.chat, page);
+    let reply = { menu: MENU_TEXT, harian: DAILY_TEXT, pdf: PDF_TEXT }[command];
     if (message.chat.type !== 'private') reply = DAILY_PRIVATE_ONLY;
     else if (!keyboard.reply_markup) reply = DAILY_NOT_READY;
     await api.sendMessage({ chat_id: chatId, text: reply, ...keyboard });
@@ -58,7 +62,7 @@ async function miniAppKeyboard(chat, page = '') {
   if (chat.type !== 'private') return {};
   const url = await kv.get('miniAppUrl');
   if (!url) return {};
-  const text = page === 'reminders' ? '⏰ Atur pengingat harian' : '📱 Buka menu';
+  const text = { reminders: '⏰ Atur pengingat harian', pdf: '📄 Buka Alat PDF' }[page] || '📱 Buka menu';
   return {
     reply_markup: {
       inline_keyboard: [[{ text, web_app: { url: page ? `${url}#${page}` : url } }]],

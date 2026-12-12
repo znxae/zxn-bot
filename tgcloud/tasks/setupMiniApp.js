@@ -18,6 +18,7 @@ export default async function (input) {
       { command: 'start', description: 'Mulai' },
       { command: 'menu', description: 'Buka menu' },
       { command: 'harian', description: 'Atur pengingat harian' },
+      { command: 'pdf', description: 'Alat PDF: foto ke PDF, gabung, pisah, dll.' },
       { command: 'help', description: 'Bantuan' },
     ],
   });

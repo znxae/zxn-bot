@@ -58,7 +58,12 @@ for (const [name, theme] of Object.entries(themes)) {
   await page.waitForSelector('#view-home:not([hidden])');
   await page.waitForTimeout(400);
   await page.screenshot({ path: `preview/${name}-1-menu.png` });
-  if (name === 'dark') continue;
+  if (name === 'dark') {
+    await page.evaluate(() => go('pdf'));
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `preview/${name}-6-pdf.png` });
+    continue;
+  }
   await page.click('[data-go=reminders]');
   await page.waitForTimeout(300);
   await page.screenshot({ path: `preview/${name}-2-pengingat.png` });
@@ -77,6 +82,14 @@ for (const [name, theme] of Object.entries(themes)) {
   await page.click('#countries .option');
   await page.waitForTimeout(300);
   await page.screenshot({ path: `preview/${name}-5-zona.png` });
+  await page.evaluate(() => go('pdf'));
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `preview/${name}-6-pdf.png` });
+  for (const tool of ['images2pdf', 'numbers', 'watermark']) {
+    await page.evaluate((t) => openPdfTool(t), tool);
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `preview/${name}-7-${tool}.png`, fullPage: true });
+  }
 }
 await browser.close();
 server.close();

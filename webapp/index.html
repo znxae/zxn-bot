@@ -47,11 +47,46 @@
         <span class="tile-title">Bantuan</span>
         <span class="tile-sub">Cara pakai bot</span>
       </button>
-      <div class="tile soon">
-        <span class="tile-icon c-gray">✨</span>
-        <span class="tile-title">Fitur lain</span>
-        <span class="tile-sub">Segera hadir</span>
+      <button class="tile" data-go="pdf">
+        <span class="tile-icon c-red">📄</span>
+        <span class="tile-title">Alat PDF</span>
+        <span class="tile-sub">Foto ke PDF, gabung, pisah, dan lainnya</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- Alat PDF -->
+  <section class="view" id="view-pdf" hidden>
+    <header class="page-head">
+      <button class="back" data-back>‹</button>
+      <div>
+        <h1>Alat PDF</h1>
+        <p class="page-sub">Pilih alat dan pengaturannya, lalu kirim file di chat</p>
       </div>
+    </header>
+    <div class="grid" id="pdf-tools"></div>
+    <p class="hint">File dari Telegram paling besar 20 MB. PDF yang dikunci kata sandi tidak bisa diproses.</p>
+  </section>
+
+  <section class="view" id="view-pdftool" hidden>
+    <header class="page-head">
+      <button class="back" data-back>‹</button>
+      <div>
+        <h1 id="pdftool-title"></h1>
+        <p class="page-sub" id="pdftool-sub"></p>
+      </div>
+    </header>
+    <div id="pdftool-form" class="form"></div>
+    <div class="steps card">
+      <p class="label">Cara pakai</p>
+      <ol>
+        <li>Atur di atas, lalu ketuk <b>Mulai</b>.</li>
+        <li id="pdftool-step2"></li>
+        <li>Bot mengirim hasil PDF di chat.</li>
+      </ol>
+    </div>
+    <div class="bottom-bar">
+      <button id="pdf-start" class="btn primary">Mulai</button>
     </div>
   </section>
 
@@ -108,6 +143,7 @@
     <div class="group">
       <div class="row-item"><code>/menu</code><span>Buka menu ini</span></div>
       <div class="row-item"><code>/harian</code><span>Langsung ke pengingat harian</span></div>
+      <div class="row-item"><code>/pdf</code><span>Alat PDF: foto ke PDF, gabung, pisah, putar, dan lainnya</span></div>
       <div class="row-item"><code>/help</code><span>Daftar perintah</span></div>
     </div>
     <p class="hint">Di pesan pengingat, {nama}, {jam}, {hari} dan {tanggal} diganti otomatis saat pesan dikirim.</p>

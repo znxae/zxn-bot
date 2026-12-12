@@ -4,9 +4,11 @@ export const UNKNOWN_COMMAND_REPLY = 'Perintah tidak dikenal. Ketik /help untuk 
 
 export const DAILY_TEXT =
   'Atur pengingat harian Anda di sini. Bot akan mengirim pesan setiap hari pada jam yang Anda pilih.';
-export const MENU_TEXT = 'Buka menu untuk mengatur pengingat harian, negara dan zona waktu, dan fitur lainnya.';
+export const MENU_TEXT = 'Buka menu untuk pengingat harian, alat PDF, serta negara dan zona waktu.';
 export const DAILY_PRIVATE_ONLY = 'Menu hanya bisa dibuka di chat pribadi dengan bot.';
-export const DAILY_NOT_READY = 'Halaman pengingat harian belum siap. Coba lagi sebentar lagi.';
+export const PDF_TEXT =
+  'Pilih alat PDF dan pengaturannya di sini, lalu kirim file Anda di chat ini.';
+export const DAILY_NOT_READY = 'Menu belum siap. Coba lagi sebentar lagi.';
 
 // "/start", "/start@NamaBot" atau "/help argumen" → "start" / "help".
 // Mengembalikan null bila teks bukan perintah.
@@ -21,6 +23,7 @@ export function startText(from) {
     `Halo${name}! 👋\n\n` +
     'Saya bisa mengingatkan Anda setiap hari pada jam yang Anda pilih. ' +
     'Ketuk tombol Menu di bawah untuk mengaturnya.\n\n' +
+    'Ada juga Alat PDF: foto ke PDF, gabung, pisah, putar, hapus dan urutkan halaman, nomor halaman, dan tanda air. Ketik /pdf.\n\n' +
     'Ketik /help untuk melihat daftar perintah.'
   );
 }
@@ -31,6 +34,7 @@ export function helpText() {
     '/start - Mulai dan sapaan\n' +
     '/help - Tampilkan bantuan ini\n' +
     '/menu - Buka menu (Mini App)\n' +
-    '/harian - Langsung ke pengingat harian'
+    '/harian - Langsung ke pengingat harian\n' +
+    '/pdf - Alat PDF (foto ke PDF, gabung, pisah, dan lainnya)'
   );
 }
