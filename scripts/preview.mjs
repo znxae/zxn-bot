@@ -56,6 +56,7 @@ for (const [name, theme] of Object.entries(themes)) {
   await page.addInitScript(mock, theme);
   await page.goto(base);
   await page.waitForSelector('#view-home:not([hidden])');
+  await page.waitForTimeout(400);
   await page.screenshot({ path: `preview/${name}-1-menu.png` });
   if (name === 'dark') continue;
   await page.click('[data-go=reminders]');

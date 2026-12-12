@@ -8,7 +8,7 @@ Tidak perlu server sendiri: kodenya dijalankan langsung oleh Telegram.
 - `/start`: menyapa pengguna.
 - `/help`: menampilkan daftar perintah.
 - `/ingatkan <waktu> <pesan>`: membuat pengingat, misalnya `/ingatkan 10m minum air` atau `/ingatkan 1j30m rapat`. Satuan d (detik), m (menit), j (jam), paling lama 24 jam.
-- `/harian` atau tombol menu **Pengingat**: membuka Mini App untuk mengatur pengingat harian (jam, isi, zona waktu, aktif/nonaktif). Bot mengirim pesan setiap hari pada jam itu.
+- Tombol **Menu** di chat bot, atau `/menu`: membuka Mini App dengan menu Pengingat harian, Negara & zona waktu, dan Bantuan. `/harian` langsung membuka halaman pengingat harian. Bot mengirim pesan setiap hari pada jam yang dipilih.
 - Pesan teks lain: dibalas dengan teks yang sama ("Anda menulis: ...").
 - Pesan bukan teks (foto, stiker, dll.): dijawab bahwa bot baru bisa membalas teks.
 
@@ -26,7 +26,8 @@ Tidak perlu server sendiri: kodenya dijalankan langsung oleh Telegram.
 | `tgcloud/tasks/dailyTick.js` | Dijalankan tiap menit, mengirim pengingat harian yang sudah waktunya. |
 | `tgcloud/tasks/setupMiniApp.js` | Memasang tombol menu Mini App dan daftar perintah (dijalankan saat deploy). |
 | `tgcloud/tasks/selfTest.js` | Uji singkat setelah deploy. |
-| `webapp/` | Mini App (HTML, CSS, JS biasa, tanpa build). |
+| `webapp/` | Mini App (HTML, CSS, JS biasa, tanpa build). `webapp/zones.js` dan `tgcloud/lib/zones.js` dibuat oleh `scripts/gen-zones.mjs`. |
+| `scripts/preview.mjs` | Tangkapan layar Mini App dengan data contoh; hasilnya ada di branch `pratinjau`. |
 | `.github/workflows/deploy.yml` | Deploy otomatis lewat GitHub Actions. |
 | `AGENTS.md`, `docs/tgcloud-sdk.md` | Panduan dan referensi SDK dari Telegram. |
 
@@ -64,7 +65,7 @@ npx tgcloud run tasks/setupMiniApp "{ url: 'https://app<id>.tgcloud.ai/' }"
 
 `<id>` adalah angka di awal token CLI Access (`app<id>:...`). Telegram mengatur webhook bot secara otomatis. Coba kirim `/start` ke bot Anda.
 
-Zona waktu bawaan adalah zona waktu perangkat pengguna saat pertama membuka Mini App, atau WITA bila tidak dikenali.
+Zona waktu dipilih lewat negara (dan daerah, untuk negara dengan beberapa zona seperti Indonesia: WIB, WITA, WIT). Saat pertama dibuka, Mini App memakai zona waktu perangkat, atau WITA bila tidak dikenali.
 
 ## Perintah lain yang berguna
 
