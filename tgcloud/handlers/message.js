@@ -13,8 +13,13 @@ import {
   DAILY_PRIVATE_ONLY,
   DAILY_NOT_READY,
   PDF_TEXT,
+  QUAKE_ON,
+  QUAKE_OFF,
+  QUAKE_UNAVAILABLE,
 } from '../lib/replies.js';
 import { acceptFile } from '../lib/pdfjob.js';
+import { fetchQuakes, quakeText, mapsUrl } from '../lib/quake.js';
+import { getQuakeSub } from '../lib/quakesub.js';
 
 export default async function (message, ctx) {
   const chatId = message.chat.id;
@@ -47,6 +52,11 @@ export default async function (message, ctx) {
     return;
   }
 
+  if (command === 'gempa') {
+    await sendLatestQuake(message);
+    return;
+  }
+
   if (command === 'help') {
     await api.sendMessage({ chat_id: chatId, text: helpText() });
     return;
@@ -62,10 +72,37 @@ async function miniAppKeyboard(chat, page = '') {
   if (chat.type !== 'private') return {};
   const url = await kv.get('miniAppUrl');
   if (!url) return {};
-  const text = { reminders: '⏰ Atur pengingat harian', pdf: '📄 Buka Alat PDF' }[page] || '📱 Buka menu';
+  const text = {
+    reminders: '⏰ Atur pengingat harian',
+    pdf: '📄 Buka Alat PDF',
+    gempa: '🌋 Atur notifikasi gempa',
+  }[page] || '📱 Buka menu';
   return {
     reply_markup: {
       inline_keyboard: [[{ text, web_app: { url: page ? `${url}#${page}` : url } }]],
     },
   };
+}
+
+// /gempa: gempa terbaru dari BMKG, status notifikasi, dan tombol pengaturannya.
+async function sendLatestQuake(message) {
+  const chatId = message.chat.id;
+  const { quakes } = await fetchQuakes();
+  const q = quakes[0];
+  let text = q ? `Gempa terbaru:\n\n${quakeText(q)}` : QUAKE_UNAVAILABLE;
+  const rows = [];
+  const map = q && mapsUrl(q);
+  if (map) rows.push([{ text: '🗺️ Lihat di peta', url: map }]);
+  if (message.chat.type === 'private') {
+    const sub = await getQuakeSub(message.from.id);
+    text += `\n\n${sub.enabled ? QUAKE_ON : QUAKE_OFF}`;
+    const keyboard = await miniAppKeyboard(message.chat, 'gempa');
+    if (keyboard.reply_markup) rows.push(...keyboard.reply_markup.inline_keyboard);
+  }
+  await api.sendMessage({
+    chat_id: chatId,
+    text,
+    link_preview_options: { is_disabled: true },
+    ...(rows.length ? { reply_markup: { inline_keyboard: rows } } : {}),
+  });
 }

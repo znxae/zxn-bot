@@ -1,4 +1,4 @@
-import { table, integer, text, boolean, json, index } from 'sdk/db';
+import { table, integer, text, boolean, json, real, index } from 'sdk/db';
 
 // Pengaturan per pengguna.
 // tz_name = zona waktu IANA (mis. Asia/Makassar), dipilih lewat negara di Mini App.
@@ -48,4 +48,14 @@ export const pdfFiles = table('pdf_files', {
   messageId: integer('message_id').notNull(),
 }, (t) => ({
   userIdx: index('idx_pdf_files_user').on(t.userId, t.messageId),
+}));
+
+// Langganan notifikasi gempa (data BMKG). min_mag = magnitudo terkecil yang dikirim;
+// 0 berarti semua gempa yang dirasakan dan semua gempa M5+.
+export const quakeSubs = table('quake_subs', {
+  userId: integer('user_id').primaryKey(),
+  enabled: boolean('enabled').notNull().default(true),
+  minMag: real('min_mag').notNull().default(0),
+}, (t) => ({
+  enabledIdx: index('idx_quake_enabled').on(t.enabled),
 }));

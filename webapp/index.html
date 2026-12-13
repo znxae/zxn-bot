@@ -42,6 +42,11 @@
         <span class="tile-title">Negara &amp; zona waktu</span>
         <span class="tile-sub" id="tile-settings"></span>
       </button>
+      <button class="tile" data-go="gempa">
+        <span class="tile-icon c-teal">🌋</span>
+        <span class="tile-title">Notifikasi gempa</span>
+        <span class="tile-sub" id="tile-gempa">Info gempa dari BMKG</span>
+      </button>
       <button class="tile" data-go="help">
         <span class="tile-icon c-green">💬</span>
         <span class="tile-title">Bantuan</span>
@@ -88,6 +93,31 @@
     <div class="bottom-bar">
       <button id="pdf-start" class="btn primary">Mulai</button>
     </div>
+  </section>
+
+  <!-- Notifikasi gempa -->
+  <section class="view" id="view-gempa" hidden>
+    <header class="page-head">
+      <button class="back" data-back>‹</button>
+      <div>
+        <h1>Notifikasi gempa</h1>
+        <p class="page-sub">Gempa di Indonesia, data dari BMKG</p>
+      </div>
+    </header>
+    <div class="form">
+      <div class="field row">
+        <div class="field-label">Kirim notifikasi gempa ke chat</div>
+        <label class="switch"><input id="quake-on" type="checkbox"><span></span></label>
+      </div>
+      <div class="field" id="quake-level-box">
+        <div class="field-label">Gempa yang dikirim</div>
+        <div class="seg" id="quake-level"></div>
+        <div class="field-hint" id="quake-level-hint"></div>
+      </div>
+    </div>
+    <p class="section-title">Gempa terbaru</p>
+    <div id="quake-list" class="list"></div>
+    <p class="hint">Notifikasi dikirim begitu BMKG memublikasikan datanya, biasanya beberapa menit setelah gempa terjadi. Bot memeriksa data BMKG setiap menit. Gempa yang berpotensi tsunami selalu dikirim.</p>
   </section>
 
   <!-- Pengingat harian -->
@@ -144,6 +174,7 @@
       <div class="row-item"><code>/menu</code><span>Buka menu ini</span></div>
       <div class="row-item"><code>/harian</code><span>Langsung ke pengingat harian</span></div>
       <div class="row-item"><code>/pdf</code><span>Alat PDF: foto ke PDF, gabung, pisah, putar, dan lainnya</span></div>
+      <div class="row-item"><code>/gempa</code><span>Gempa terbaru dan notifikasi gempa (data BMKG)</span></div>
       <div class="row-item"><code>/help</code><span>Daftar perintah</span></div>
     </div>
     <p class="hint">Di pesan pengingat, {nama}, {jam}, {hari} dan {tanggal} diganti otomatis saat pesan dikirim.</p>

@@ -3,9 +3,11 @@
   "static": {
     "source": "webapp"
   },
-  // Jadwal: cron 5 kolom, selalu UTC. dailyTick mengirim pengingat harian yang sudah waktunya.
+  // Jadwal: cron 5 kolom, selalu UTC. dailyTick mengirim pengingat harian yang sudah waktunya,
+  // quakeTick memeriksa data gempa BMKG dan mengirim notifikasi gempa baru.
   "schedules": {
-    "daily-reminders": { "task": "dailyTick", "cron": "* * * * *" }
+    "daily-reminders": { "task": "dailyTick", "cron": "* * * * *" },
+    "quake-alerts": { "task": "quakeTick", "cron": "* * * * *" }
   },
   "$schema": "./node_modules/@tgcloud/cli/schema/tgcloud.json"
 }

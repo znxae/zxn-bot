@@ -19,6 +19,7 @@ export default async function (input) {
       { command: 'menu', description: 'Buka menu' },
       { command: 'harian', description: 'Atur pengingat harian' },
       { command: 'pdf', description: 'Alat PDF: foto ke PDF, gabung, pisah, dll.' },
+      { command: 'gempa', description: 'Gempa terbaru dan notifikasi gempa' },
       { command: 'help', description: 'Bantuan' },
     ],
   });

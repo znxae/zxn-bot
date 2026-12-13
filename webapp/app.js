@@ -153,7 +153,8 @@ function deviceZone() {
 
 function go(name) {
   view = name;
-  for (const v of ['home', 'reminders', 'settings', 'help', 'pdf', 'pdftool']) $(`view-${v}`).hidden = v !== name;
+  for (const v of ['home', 'reminders', 'settings', 'help', 'pdf', 'pdftool', 'gempa']) $(`view-${v}`).hidden = v !== name;
+  if (name === 'gempa') loadQuake();
   if (name === 'settings') {
     settingsCountry = null;
     $('search').value = '';
@@ -185,6 +186,7 @@ function renderAll() {
   if (view === 'settings') renderSettings();
   if (view === 'pdf') renderPdfTools();
   if (view === 'pdftool') renderPdfForm();
+  if (view === 'gempa') renderQuake();
 }
 
 function nextReminder() {
@@ -211,6 +213,7 @@ function renderHome() {
   const active = state.reminders.filter((r) => r.enabled).length;
   $('tile-reminders').textContent = state.reminders.length ? `${active} aktif` : 'Belum ada';
   $('tile-settings').textContent = zoneSummary(zone);
+  if (quake) $('tile-gempa').textContent = quake.enabled ? `Aktif · ${QUAKE_LEVELS.find((l) => l[0] === quake.minMag)[2]}` : 'Belum aktif';
 }
 
 function renderReminders() {
@@ -698,6 +701,93 @@ function deleteFromSheet() {
   else if (confirm(msg)) doDelete();
 }
 
+/* ---------- Notifikasi gempa ---------- */
+
+// [minMag, label tombol, ringkasan, keterangan]
+const QUAKE_LEVELS = [
+  [0, 'Yang dirasakan', 'yang dirasakan', 'Gempa yang dirasakan warga, ditambah semua gempa M5 ke atas.'],
+  [4, 'M4+', 'M4+', 'Semua gempa magnitudo 4 ke atas, dirasakan atau tidak.'],
+  [5, 'M5+', 'M5+', 'Gempa magnitudo 5 ke atas.'],
+  [6, 'M6+', 'M6+', 'Hanya gempa kuat, magnitudo 6 ke atas.'],
+];
+let quake = null;
+let quakeBusy = false;
+
+function loadQuake() {
+  call('getQuake').then((q) => { quake = q; renderAll(); }).catch(() => {
+    if (!quake) $('quake-list').replaceChildren(el('p', 'hint center', 'Gagal memuat data gempa. Coba lagi nanti.'));
+  });
+}
+
+async function saveQuake(change) {
+  if (!quake || quakeBusy) return;
+  quakeBusy = true;
+  document.body.classList.add('busy');
+  try {
+    const saved = await call('setQuake', { enabled: quake.enabled, minMag: quake.minMag, ...change });
+    quake = { ...quake, ...saved };
+    haptic('success');
+    toast(saved.enabled ? 'Notifikasi gempa aktif' : 'Notifikasi gempa dimatikan');
+  } catch (err) {
+    showAlert(err && err.type === 'ENDPOINT_ERROR' ? err.message : 'Gagal menyimpan. Coba lagi.');
+  } finally {
+    quakeBusy = false;
+    document.body.classList.remove('busy');
+    renderAll();
+  }
+}
+
+function magClass(mag) {
+  if (mag >= 6) return 'c-red';
+  if (mag >= 5) return 'c-orange';
+  if (mag >= 4) return 'c-purple';
+  return 'c-teal';
+}
+
+function quakeItem(q) {
+  const item = el('div', 'quake card');
+  const badge = el('div', `mag ${magClass(q.mag)}`);
+  badge.append(el('b', null, q.mag.toFixed(1)), el('small', null, 'M'));
+  const body = el('div', 'grow');
+  body.appendChild(el('p', 'quake-region', q.region || 'Lokasi tidak diketahui'));
+  body.appendChild(el('p', 'sub', [q.date, q.clock].filter(Boolean).join(', ') + (q.depth ? ` · kedalaman ${q.depth}` : '')));
+  const pot = (q.potential || '').toLowerCase();
+  if (pot.includes('tsunami') && !pot.includes('tidak')) body.appendChild(el('p', 'quake-warn', '⚠️ ' + q.potential));
+  if (q.felt) body.appendChild(el('p', 'sub', '👥 Dirasakan: ' + q.felt));
+  item.append(badge, body);
+  return item;
+}
+
+function renderQuake() {
+  if (!quake) {
+    $('quake-on').checked = false;
+    $('quake-list').replaceChildren(el('p', 'hint center', 'Memuat…'));
+    return;
+  }
+  $('quake-on').checked = quake.enabled;
+  $('quake-level-box').classList.toggle('dim', !quake.enabled);
+  const seg = $('quake-level');
+  seg.textContent = '';
+  for (const [value, label] of QUAKE_LEVELS) {
+    const b = el('button', value === quake.minMag ? 'on' : '', label);
+    b.type = 'button';
+    b.onclick = () => {
+      if (value === quake.minMag && quake.enabled) return;
+      safe(() => tg.HapticFeedback.selectionChanged());
+      saveQuake({ minMag: value, enabled: true });
+    };
+    seg.appendChild(b);
+  }
+  $('quake-level-hint').textContent = QUAKE_LEVELS.find((l) => l[0] === quake.minMag)[3];
+  const list = $('quake-list');
+  list.textContent = '';
+  if (!quake.latest || !quake.latest.length) {
+    list.appendChild(el('p', 'hint center', 'Data BMKG sedang tidak bisa dibaca.'));
+  } else {
+    for (const q of quake.latest) list.appendChild(quakeItem(q));
+  }
+}
+
 /* ---------- Mulai ---------- */
 
 async function init() {
@@ -724,6 +814,7 @@ async function init() {
   $('text').oninput = updatePreview;
   $('time').oninput = updatePreview;
   $('pdf-start').onclick = startPdf;
+  $('quake-on').onchange = () => saveQuake({ enabled: $('quake-on').checked });
   $('search').oninput = () => renderCountries(countryOfZone(currentZone()));
 
   try {
@@ -744,7 +835,8 @@ async function init() {
 
   $('loading').hidden = true;
   const start = (location.hash || '').replace('#', '');
-  go(['reminders', 'settings', 'help', 'pdf'].includes(start) ? start : 'home');
+  go(['reminders', 'settings', 'help', 'pdf', 'gempa'].includes(start) ? start : 'home');
+  call('getQuake').then((q) => { quake = q; renderAll(); }).catch(() => {});
   setInterval(() => { if (view === 'home') renderHome(); }, 30000);
 }
 

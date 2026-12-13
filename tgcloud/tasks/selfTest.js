@@ -4,13 +4,16 @@
 
 import { db } from 'sdk';
 import { eq } from 'sdk/db';
-import { userSettings, dailyReminders } from '../schema.js';
+import { userSettings, dailyReminders, quakeSubs } from '../schema.js';
 import getDaily from '../endpoints/getDaily.js';
 import saveDaily from '../endpoints/saveDaily.js';
 import setTimezone from '../endpoints/setTimezone.js';
 import deleteDaily from '../endpoints/deleteDaily.js';
 import { nextRunAt, zoneOffset, nowSec } from '../lib/daily.js';
 import { renderMessage } from '../lib/message.js';
+import setQuake from '../endpoints/setQuake.js';
+import { getQuakeSub } from '../lib/quakesub.js';
+import { matches } from '../lib/quake.js';
 
 const USER = 1;
 const ctx = { initData: { user: { id: USER, first_name: 'Tes' } } };
@@ -22,6 +25,7 @@ function check(cond, msg) {
 async function cleanup() {
   await db.delete(dailyReminders).where(eq(dailyReminders.userId, USER)).run();
   await db.delete(userSettings).where(eq(userSettings.userId, USER)).run();
+  await db.delete(quakeSubs).where(eq(quakeSubs.userId, USER)).run();
 }
 
 export default async function () {
@@ -60,6 +64,19 @@ export default async function () {
       name: 'Iyan', hour: 7, minute: 30, localSec: Date.UTC(2026, 11, 12, 7, 30) / 1000,
     });
     check(msg === 'Halo Iyan, jam 07:30 hari Sabtu, 12 Desember 2026. {lain}', `isi pesan: ${msg}`);
+
+    // Notifikasi gempa.
+    let qs = await getQuakeSub(USER);
+    check(!qs.enabled, 'gempa awal tidak aktif');
+    await setQuake({ enabled: true, minMag: 5 }, ctx);
+    qs = await getQuakeSub(USER);
+    check(qs.enabled && qs.minMag === 5, `simpan gempa: ${JSON.stringify(qs)}`);
+    let badMag = false;
+    try { await setQuake({ enabled: true, minMag: 3.3 }, ctx); } catch { badMag = true; }
+    check(badMag, 'magnitudo tidak dikenal harus ditolak');
+    const q = { mag: 4.2, felt: 'III Garut', potential: '', feeds: ['gempadirasakan'] };
+    check(matches(q, 0) && !matches(q, 5) && matches(q, 4), 'aturan gempa');
+    check(matches({ ...q, potential: 'Berpotensi tsunami' }, 6), 'tsunami selalu dikirim');
 
     s = await deleteDaily({ id }, ctx);
     check(s.reminders.length === 0, 'hapus');

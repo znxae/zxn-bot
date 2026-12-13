@@ -33,6 +33,15 @@ function mock(theme) {
       { id: 4, text: '📚 {hari} malam, baca buku sebelum tidur', hour: 21, minute: 0, enabled: true },
     ],
   };
+  const quake = {
+    enabled: true, minMag: 0,
+    latest: [
+      { time: 0, date: '13 Des 2026', clock: '09:12:44 WIB', mag: 5.6, depth: '10 km', region: 'Pusat gempa berada di laut 82 km BaratDaya Kab. Sumba Barat Daya', potential: 'Tidak berpotensi tsunami', felt: 'II-III Waikabubak, II Waingapu', shakemap: '' },
+      { time: 0, date: '13 Des 2026', clock: '04:30:02 WIB', mag: 3.4, depth: '7 km', region: 'Pusat gempa berada di darat 5 km TimurLaut Kab. Garut', potential: '', felt: 'II Garut', shakemap: '' },
+      { time: 0, date: '12 Des 2026', clock: '22:05:51 WIB', mag: 6.2, depth: '30 km', region: '112 km BaratDaya KEP-SANGIHE-SULUT', potential: 'Berpotensi tsunami, masyarakat dihimbau tetap waspada', felt: '', shakemap: '' },
+      { time: 0, date: '12 Des 2026', clock: '15:47:19 WIB', mag: 4.3, depth: '96 km', region: '37 km BaratLaut SERAM BAGIANBARAT-MALUKU', potential: '', felt: '', shakemap: '' },
+    ],
+  };
   const vars = Object.entries(theme).map(([k, v]) => `--tg-theme-${k.replace(/_/g, '-')}:${v}`).join(';');
   document.addEventListener('DOMContentLoaded', () => document.documentElement.setAttribute('style', vars));
   const noop = () => {};
@@ -42,7 +51,11 @@ function mock(theme) {
     BackButton: { show: noop, hide: noop, onClick: noop },
     HapticFeedback: { notificationOccurred: noop, selectionChanged: noop },
     showAlert: (t) => console.log('alert', t), showConfirm: (t, cb) => cb(true),
-    Serverless: { call: (name, input, cb) => setTimeout(() => cb(null, JSON.parse(JSON.stringify(state))), 50) },
+    Serverless: { call: (name, input, cb) => setTimeout(() => {
+      if (name === 'getQuake') return cb(null, JSON.parse(JSON.stringify(quake)));
+      if (name === 'setQuake') { Object.assign(quake, input); return cb(null, { enabled: quake.enabled, minMag: quake.minMag }); }
+      cb(null, JSON.parse(JSON.stringify(state)));
+    }, 50) },
   } };
 }
 
@@ -62,6 +75,9 @@ for (const [name, theme] of Object.entries(themes)) {
     await page.evaluate(() => go('pdf'));
     await page.waitForTimeout(300);
     await page.screenshot({ path: `preview/${name}-6-pdf.png` });
+    await page.evaluate(() => go('gempa'));
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `preview/${name}-8-gempa.png`, fullPage: true });
     continue;
   }
   await page.click('[data-go=reminders]');
@@ -90,6 +106,9 @@ for (const [name, theme] of Object.entries(themes)) {
     await page.waitForTimeout(300);
     await page.screenshot({ path: `preview/${name}-7-${tool}.png`, fullPage: true });
   }
+  await page.evaluate(() => go('gempa'));
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `preview/${name}-8-gempa.png`, fullPage: true });
 }
 await browser.close();
 server.close();

@@ -9,6 +9,7 @@ Tidak perlu server sendiri: kodenya dijalankan langsung oleh Telegram.
 - `/help`: menampilkan daftar perintah.
 - Tombol **Menu** di chat bot, atau `/menu`: membuka Mini App dengan menu Pengingat harian, Negara & zona waktu, dan Bantuan. `/harian` langsung membuka halaman pengingat harian. Bot mengirim pesan setiap hari pada jam yang dipilih, persis seperti yang ditulis pengguna. Kata `{nama}`, `{jam}`, `{hari}` dan `{tanggal}` diganti otomatis saat dikirim.
 - `/pdf` atau Menu > **Alat PDF**: pilih alat dan pengaturannya di Mini App, lalu kirim file di chat. Hasilnya dikirim sebagai file PDF.
+- `/gempa` atau Menu > **Notifikasi gempa**: gempa terbaru di Indonesia dari [BMKG](https://data.bmkg.go.id/gempabumi/), dan notifikasi otomatis saat ada gempa baru (pilih: semua yang dirasakan, M4+, M5+ atau M6+; gempa berpotensi tsunami selalu dikirim). Bot memeriksa data BMKG setiap menit, jadi notifikasi tiba paling lambat sekitar 1 menit setelah BMKG memublikasikan gempanya.
   - Foto ke PDF: ukuran kertas (A4, F4, Letter, Legal, A5, A3, seukuran foto), arah, margin, posisi foto (pas, penuhi, ukuran asli), kualitas foto, urutan.
   - Gabung PDF (2–20 file), Pisah PDF (per rentang, setiap N halaman, ambil halaman tertentu), Putar halaman, Hapus halaman, Urutkan halaman.
   - Nomor halaman (posisi, format, nomor awal, ukuran, warna, lewati sampul) dan Tanda air (teks, tata letak, kemiringan, ukuran, ketebalan, warna).
@@ -30,6 +31,10 @@ Tidak perlu server sendiri: kodenya dijalankan langsung oleh Telegram.
 | `tgcloud/endpoints/pdfStart.js` | Dipanggil Mini App untuk memulai alat PDF. |
 | `tgcloud/tasks/runPdfJob.js` | Mengunduh file, menjalankan alat, mengirim hasil. |
 | `tgcloud/tasks/pdfCheck.js` | Uji singkat semua alat PDF setelah deploy. |
+| `tgcloud/lib/quake.js` | Membaca data gempa BMKG (autogempa, gempaterkini, gempadirasakan) dan menyusun pesannya. |
+| `tgcloud/lib/quakesub.js`, `tgcloud/endpoints/getQuake.js`, `setQuake.js` | Langganan notifikasi gempa dari Mini App. |
+| `tgcloud/tasks/quakeTick.js` | Dijalankan setiap menit: kirim gempa baru ke pelanggan. |
+| `tgcloud/tasks/quakeCheck.js` | Cek data BMKG bisa dibaca dari cloud setelah deploy (tidak mengirim apa pun). |
 | `tgcloud/tasks/upgradeData.js` | Memperbarui data lama sekali saja (dijalankan saat deploy). |
 | `tgcloud/lib/daily.js` | Logika pengingat harian (hitung jadwal, validasi). |
 | `tgcloud/endpoints/` | API untuk Mini App: `getDaily`, `saveDaily`, `deleteDaily`, `setTimezone`. |

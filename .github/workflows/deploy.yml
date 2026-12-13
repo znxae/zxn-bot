@@ -52,6 +52,10 @@ jobs:
       - name: Uji pdf-lib
         run: npx tgcloud run tasks/pdfCheck
 
+      # Membaca data gempa BMKG dari cloud tanpa mengirim apa pun.
+      - name: Cek data gempa BMKG
+        run: npx tgcloud run tasks/quakeCheck
+
       # Alamat Mini App adalah https://app<id>.tgcloud.ai/, id diambil dari awal token.
       - name: Pasang tombol menu Mini App
         run: |
