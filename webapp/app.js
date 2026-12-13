@@ -706,7 +706,7 @@ function deleteFromSheet() {
 // [minMag, label tombol, ringkasan, keterangan]
 const QUAKE_LEVELS = [
   [0, 'Yang dirasakan', 'yang dirasakan', 'Gempa yang dirasakan warga, ditambah semua gempa M5 ke atas.'],
-  [4, 'M4+', 'M4+', 'Semua gempa magnitudo 4 ke atas, dirasakan atau tidak.'],
+  [4, 'M4+', 'M4+', 'Gempa magnitudo 4 ke atas yang dirasakan warga, dan semua gempa M5 ke atas.'],
   [5, 'M5+', 'M5+', 'Gempa magnitudo 5 ke atas.'],
   [6, 'M6+', 'M6+', 'Hanya gempa kuat, magnitudo 6 ke atas.'],
 ];
