@@ -8,7 +8,7 @@ Tidak perlu server sendiri: kodenya dijalankan langsung oleh Telegram.
 - `/start`: menyapa pengguna.
 - `/help`: menampilkan daftar perintah.
 - Tombol **Menu** di chat bot, atau `/menu`: membuka Mini App dengan menu Pengingat harian, Negara & zona waktu, dan Bantuan. `/harian` langsung membuka halaman pengingat harian. Bot mengirim pesan setiap hari pada jam yang dipilih, persis seperti yang ditulis pengguna. Kata `{nama}`, `{jam}`, `{hari}` dan `{tanggal}` diganti otomatis saat dikirim.
-- `/pdf` atau Menu > **Alat PDF**: pilih alat dan pengaturannya di Mini App, lalu kirim file di chat. Hasilnya dikirim sebagai file PDF.
+- `/pdf` atau Menu > **Alat PDF**: pilih alat dan pengaturannya di Mini App, lalu kirim file di chat. Hasilnya dikirim sebagai file PDF. Termasuk **Word ke PDF** untuk file .docx, diproses di bot sendiri tanpa layanan luar.
 - `/gempa` atau Menu > **Notifikasi gempa**: gempa terbaru di Indonesia dari [BMKG](https://data.bmkg.go.id/gempabumi/), dan notifikasi otomatis saat ada gempa baru (pilih: semua yang dirasakan, M4+, M5+ atau M6+; gempa berpotensi tsunami selalu dikirim). Bot memeriksa data BMKG setiap menit, jadi notifikasi tiba paling lambat sekitar 1 menit setelah BMKG memublikasikan gempanya.
   - Foto ke PDF: ukuran kertas (A4, F4, Letter, Legal, A5, A3, seukuran foto), arah, margin, posisi foto (pas, penuhi, ukuran asli), kualitas foto, urutan.
   - Gabung PDF (2–20 file), Pisah PDF (per rentang, setiap N halaman, ambil halaman tertentu), Putar halaman, Hapus halaman, Urutkan halaman.
@@ -24,7 +24,9 @@ Tidak perlu server sendiri: kodenya dijalankan langsung oleh Telegram.
 | `tgcloud/lib/replies.js` | Teks balasan dan pengurai perintah. |
 | `tgcloud/schema.js` | Tabel database: pengaturan zona waktu dan pengingat harian. |
 | `tgcloud/lib/message.js` | Mengganti `{nama}`, `{jam}`, `{hari}`, `{tanggal}` di pesan pengingat. |
-| `tgcloud/lib/pdftools.js` | Alat PDF (foto ke PDF, gabung, pisah, putar, hapus, urutkan, nomor halaman, tanda air). |
+| `tgcloud/lib/pdftools.js` | Alat PDF (foto ke PDF, Word ke PDF, gabung, pisah, putar, hapus, urutkan, nomor halaman, tanda air). |
+| `tgcloud/lib/docx.js` | Word (.docx) ke PDF tanpa layanan luar: teks, gaya, judul, daftar, tabel, gambar JPG/PNG. Belum: header/footer, catatan kaki, kotak teks, huruf non-Latin. |
+| `tgcloud/lib/vendor/fflate.js` | [fflate](https://github.com/101arrowz/fflate) 0.8.2 (MIT), untuk membuka zip .docx. |
 | `tgcloud/lib/pdfjob.js` | Alur Alat PDF di chat: mulai, terima file, proses, batal. |
 | `tgcloud/lib/vendor/pdf-lib.js` | [pdf-lib](https://github.com/Hopding/pdf-lib) 1.17.1 (MIT), disalin karena runtime tidak memuat paket npm. |
 | `tgcloud/handlers/callback_query.js` | Tombol Proses dan Batal di chat. |

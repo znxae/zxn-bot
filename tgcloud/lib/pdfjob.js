@@ -16,7 +16,9 @@ const NEEDS = {
   images: 'foto, atau file JPG/PNG',
   pdf: 'satu file PDF',
   pdfs: 'file PDF',
+  docx: 'satu file Word (.docx)',
 };
+const KINDS = { images: 'image', pdf: 'pdf', pdfs: 'pdf', docx: 'docx' };
 
 export function instructionText(tool, options) {
   const def = TOOLS[tool];
@@ -26,6 +28,9 @@ export function instructionText(tool, options) {
     lines.push(`Urutan halaman mengikuti urutan kirim${options.order === 'reverse' ? ', lalu dibalik' : ''}. Paling banyak ${def.max} foto.`);
   } else if (def.accepts === 'pdfs') {
     lines.push(`Kirim ${def.min} sampai ${def.max} file PDF sesuai urutan gabungannya.`);
+  } else if (def.accepts === 'docx') {
+    lines.push('Kirim satu file Word (.docx). Langsung saya proses begitu file masuk.');
+    lines.push('Header, footer, catatan kaki, kotak teks, dan huruf non-Latin belum ikut. Tata letak bisa sedikit berbeda dari Word.');
   } else {
     lines.push('Kirim satu file PDF. Langsung saya proses begitu file masuk.');
   }
@@ -95,6 +100,10 @@ function fileOf(message, options) {
   const mime = (d.mime_type || '').toLowerCase();
   const name = (d.file_name || '').toLowerCase();
   if (mime === 'application/pdf' || name.endsWith('.pdf')) return { kind: 'pdf', fileId: d.file_id, size: d.file_size || 0 };
+  if (mime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' || name.endsWith('.docx')) {
+    return { kind: 'docx', fileId: d.file_id, size: d.file_size || 0 };
+  }
+  if (mime === 'application/msword' || name.endsWith('.doc')) return { kind: 'doc', fileId: d.file_id, size: d.file_size || 0 };
   if (/^image\/(jpe?g|png)$/.test(mime) || /\.(jpe?g|png)$/.test(name)) {
     return { kind: 'image', fileId: d.file_id, size: d.file_size || 0 };
   }
@@ -119,8 +128,11 @@ export async function acceptFile(message) {
     await reply(message, '⏳ File sebelumnya masih diproses. Tunggu sebentar, lalu mulai lagi dari Menu.');
     return true;
   }
-  const wantImage = def.accepts === 'images';
-  if ((wantImage && file.kind !== 'image') || (!wantImage && file.kind !== 'pdf')) {
+  if (def.accepts === 'docx' && file.kind === 'doc') {
+    await reply(message, 'File .doc (Word lama) belum bisa. Buka di Word, simpan sebagai .docx, lalu kirim lagi.');
+    return true;
+  }
+  if (file.kind !== KINDS[def.accepts]) {
     await reply(message, `${def.title} butuh ${NEEDS[def.accepts]}. File ini tidak saya pakai.`);
     return true;
   }

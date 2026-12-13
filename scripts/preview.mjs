@@ -101,7 +101,7 @@ for (const [name, theme] of Object.entries(themes)) {
   await page.evaluate(() => go('pdf'));
   await page.waitForTimeout(300);
   await page.screenshot({ path: `preview/${name}-6-pdf.png` });
-  for (const tool of ['images2pdf', 'numbers', 'watermark']) {
+  for (const tool of ['images2pdf', 'numbers', 'watermark', 'word2pdf']) {
     await page.evaluate((t) => openPdfTool(t), tool);
     await page.waitForTimeout(300);
     await page.screenshot({ path: `preview/${name}-7-${tool}.png`, fullPage: true });

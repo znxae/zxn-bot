@@ -5,6 +5,7 @@
 
 import { PDFDocument, StandardFonts, rgb, degrees, pushGraphicsState, popGraphicsState,
   rectangle, clip, endPath } from './pdf.js';
+import { docxToPdf, DocxError } from './docx.js';
 
 export const MAX_FILES = 30;      // file masuk per pekerjaan
 export const MAX_OUTPUTS = 20;    // file hasil per pekerjaan (pisah PDF)
@@ -20,7 +21,7 @@ const COLORS = {
   gray: rgb(0.45, 0.45, 0.45), red: rgb(0.85, 0.15, 0.15), blue: rgb(0.15, 0.35, 0.85), black: rgb(0, 0, 0),
 };
 
-// accepts: 'images' = foto/JPG/PNG, 'pdf' = satu PDF, 'pdfs' = beberapa PDF.
+// accepts: 'images' = foto/JPG/PNG, 'pdf' = satu PDF, 'pdfs' = beberapa PDF, 'docx' = satu dokumen Word.
 export const TOOLS = {
   images2pdf: { title: 'Foto ke PDF', accepts: 'images', min: 1, max: MAX_FILES, file: 'foto' },
   merge: { title: 'Gabung PDF', accepts: 'pdfs', min: 2, max: 20, file: 'gabungan' },
@@ -30,6 +31,7 @@ export const TOOLS = {
   reorder: { title: 'Urutkan halaman', accepts: 'pdf', min: 1, max: 1, file: 'diurutkan' },
   numbers: { title: 'Nomor halaman', accepts: 'pdf', min: 1, max: 1, file: 'bernomor' },
   watermark: { title: 'Tanda air', accepts: 'pdf', min: 1, max: 1, file: 'tanda-air' },
+  word2pdf: { title: 'Word ke PDF', accepts: 'docx', min: 1, max: 1, file: 'dokumen' },
 };
 
 export class ToolError extends Error {}
@@ -123,6 +125,9 @@ export function validateOptions(tool, raw = {}) {
       o.layout = pick(raw.layout, ['center', 'tiled'], 'center');
       break;
     }
+    case 'word2pdf':
+      o.pageSize = pick(raw.pageSize, ['doc', 'A4', 'F4', 'Letter'], 'doc');
+      break;
   }
   return o;
 }
@@ -409,7 +414,16 @@ async function watermark([f], o) {
   return [{ name: `${o.fileName}.pdf`, bytes: await save(doc) }];
 }
 
-const RUNNERS = { images2pdf, merge, split, rotate, remove, reorder, numbers, watermark };
+async function word2pdf([file], o) {
+  try {
+    return [{ name: `${o.fileName}.pdf`, bytes: await docxToPdf(file.bytes, o) }];
+  } catch (e) {
+    if (e instanceof DocxError) throw new ToolError(e.message);
+    throw e;
+  }
+}
+
+const RUNNERS = { images2pdf, merge, split, rotate, remove, reorder, numbers, watermark, word2pdf };
 
 export async function runTool(tool, files, options) {
   const def = TOOLS[tool];

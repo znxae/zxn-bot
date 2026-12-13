@@ -441,10 +441,19 @@ const PDF_TOOLS = [
       { key: 'color', label: 'Warna', type: 'seg', def: 'gray', options: [['gray', 'Abu-abu'], ['red', 'Merah'], ['blue', 'Biru'], ['black', 'Hitam']] },
     ],
   },
+  {
+    id: 'word2pdf', icon: '📝', color: 'c-blue', title: 'Word ke PDF', sub: 'Ubah dokumen .docx jadi PDF',
+    step: 'Kirim satu file Word (.docx). Langsung diproses.',
+    fields: [
+      { key: 'pageSize', label: 'Ukuran kertas', type: 'seg', def: 'doc',
+        options: [['doc', 'Ikuti dokumen'], ['A4', 'A4'], ['F4', 'F4'], ['Letter', 'Letter']],
+        hint: 'Teks, tebal/miring, judul, daftar, tabel dan gambar JPG/PNG ikut. Header, footer, catatan kaki, kotak teks dan huruf non-Latin belum. File .doc lama perlu disimpan sebagai .docx dulu.' },
+    ],
+  },
 ];
 const FILE_NAME_DEFAULT = {
   images2pdf: 'foto', merge: 'gabungan', split: 'pisah', rotate: 'diputar',
-  remove: 'tanpa-halaman', reorder: 'diurutkan', numbers: 'bernomor', watermark: 'tanda-air',
+  remove: 'tanpa-halaman', reorder: 'diurutkan', numbers: 'bernomor', watermark: 'tanda-air', word2pdf: 'dokumen',
 };
 
 let pdfTool = null;

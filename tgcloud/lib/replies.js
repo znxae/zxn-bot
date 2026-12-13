@@ -26,7 +26,7 @@ export function startText(from) {
     `Halo${name}! 👋\n\n` +
     'Saya bisa mengingatkan Anda setiap hari pada jam yang Anda pilih. ' +
     'Ketuk tombol Menu di bawah untuk mengaturnya.\n\n' +
-    'Ada juga Alat PDF: foto ke PDF, gabung, pisah, putar, hapus dan urutkan halaman, nomor halaman, dan tanda air. Ketik /pdf.\n\n' +
+    'Ada juga Alat PDF: foto ke PDF, Word ke PDF, gabung, pisah, putar, hapus dan urutkan halaman, nomor halaman, dan tanda air. Ketik /pdf.\n\n' +
     'Mau dikabari saat ada gempa di Indonesia? Ketik /gempa.\n\n' +
     'Ketik /help untuk melihat daftar perintah.'
   );
@@ -39,7 +39,7 @@ export function helpText() {
     '/help - Tampilkan bantuan ini\n' +
     '/menu - Buka menu (Mini App)\n' +
     '/harian - Langsung ke pengingat harian\n' +
-    '/pdf - Alat PDF (foto ke PDF, gabung, pisah, dan lainnya)\n' +
+    '/pdf - Alat PDF (foto ke PDF, Word ke PDF, gabung, pisah, dan lainnya)\n' +
     '/gempa - Gempa terbaru dan notifikasi gempa (data BMKG)'
   );
 }
